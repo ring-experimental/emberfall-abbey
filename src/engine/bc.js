@@ -9,10 +9,12 @@ export function fill(t, p, i = 0) {
   t.mipmaps = M; t.image = { width: e.w, height: e.h }; t.onUpdate = () => { t.mipmaps = M.map(({ width, height }) => ({ width, height, data: null })); t.onUpdate = null; }; t.needsUpdate = true; return t; // the copy in main memory goes once the card has it
 }
 export const blank = () => { const t = new THREE.CompressedTexture([], 4, 4, THREE.RGBA_BPTC_Format, THREE.UnsignedByteType); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+// the published models come without their own pictures (tools/strip.mjs); who needs them fetches them
+const tails = new Map(), tail = (url) => { if (!tails.has(url)) tails.set(url, bytes(url.replace(/\.glb$/, '.webps')).finally(() => tails.delete(url))); return tails.get(url); };
 // a GLTFLoader that takes the pictures of its models from there
 export function withBC(gl) {
   const web = 'EXT_texture_webp'; gl.register((parser) => ({ name: web, loadTexture(i) {
-    const J = parser.json, s = J.textures[i].extensions?.[web]?.source; if (s === undefined) return null; const plain = () => parser.loadTextureImage(i, s, parser.textureLoader); if (!bc.on) return plain();
+    const J = parser.json, s = J.textures[i].extensions?.[web]?.source; if (s === undefined) return null; const plain = async () => { if (J.asset.extras?.tail) { const n = J.images[s].bufferView, v = J.bufferViews[n], t = await tail(parser.options.path); parser.cache.add('bufferView:' + n, Promise.resolve(t.slice(v.byteOffset, v.byteOffset + v.byteLength))); } return parser.loadTextureImage(i, s, parser.textureLoader); }; if (!bc.on) return plain();
     return pack(parser.options.path).then((p) => { const e = p.images[s]; if (e === null) return null; /* not used by any material */ if (e.src !== J.bufferViews[J.images[s].bufferView].byteLength) throw new Error('original has changed'); return parser.loadTextureImage(i, s, { load: (_, ok) => ok(fill(blank(), p, s)) }); }).catch((e) => { console.warn('[bc] ' + parser.options.path, e.message); return plain(); });
   } })); gl.loadAsync = async (url) => gl.parseAsync(await bytes(url), url); return gl; // the whole address as path, so that the pack can be found; models hold no other references
 }

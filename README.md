@@ -15,6 +15,9 @@
 
 - `npm install` → `npm run assets` → `npm run dev` : 처음 내려받아 실행하기
 - `npm run deploy` : 빌드해서 GitHub Pages(`gh-pages`)에 올립니다. 큰 파일은 gzip으로 묶고, 브라우저가 받으면서 풉니다(`src/engine/net.js`). 사이트 한도가 1 GB인데 지금 약 945 MB라, 에셋을 더 넣으려면 먼저 줄여야 합니다
+- 첫 접속은 시작 전에 약 504 MB, 모두 합쳐 약 643 MB를 받습니다. 시작 지점에서 45 m(적은 55 m) 안의 것과 멀리서도 보이는 절벽·바위산·배만 기다리고, 나머지는 주인공에게 가까운 것부터 플레이 중에 받습니다(`Queue`, `src/engine/stream.js`)
+- 배포본의 모델에는 WebP 그림이 없습니다. BC7을 못 쓰는 그래픽카드만 `.webps`를 따로 받습니다(`tools/strip.mjs`, `src/engine/bc.js`)
+- 점검: `node tools/tests/late.mjs [주소] [Mbps]`(느린 회선에서 서둘러 시작), `node tools/tests/resume.mjs [주소]`(저장 여섯 곳에서 이어하기)
 - `node tools/og.mjs` : 공유 미리보기 그림(`public/og.jpg`)과 아이콘. 제목 화면을 바꾼 뒤, 빌드하고 나서 실행합니다
 - 모델 원본(`assets-src`)과 Blender 작업물(`blender/out`), 배 설계 원본은 저장소에 없어서, 에셋을 처음부터 다시 만드는 도구는 그 폴더들이 있어야 돌아갑니다
 

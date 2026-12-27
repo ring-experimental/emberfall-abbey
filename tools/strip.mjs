@@ -1,0 +1,13 @@
+// The pictures inside a model (.glb) are only for graphics cards without BC7; all others read the .bc7 next to it. strip() takes them out into a file of their own (<name>.webps),
+// join() puts them back. src/engine/bc.js fetches that file when it is needed. A bufferView of a picture then counts from the start of that file (asset.extras.tail).
+const read = (b) => { const n = b.readUInt32LE(12); return { J: JSON.parse(b.subarray(20, 20 + n)), bin: b.subarray(28 + n, 28 + n + b.readUInt32LE(20 + n)) }; }, pad = (b, c) => Buffer.concat([b, Buffer.alloc((4 - b.length % 4) % 4, c)]);
+const write = (J, bin) => { const j = pad(Buffer.from(JSON.stringify(J)), 32), d = pad(bin, 0), h = Buffer.alloc(20), k = Buffer.alloc(8); h.write('glTF', 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + j.length + d.length, 8); h.writeUInt32LE(j.length, 12); h.write('JSON', 16); k.writeUInt32LE(d.length, 0); k.write('BIN\0', 4); return Buffer.concat([h, j, k, d]); };
+export function strip(glb) {
+  const { J, bin } = read(glb), pics = [...new Set((J.images ?? []).map((i) => i.bufferView))].map((i) => J.bufferViews[i]).sort((a, b) => a.byteOffset - b.byteOffset); if (!pics.length || pics.some((v) => !v || v.buffer !== 0 || v.extensions)) return null;
+  const places = J.bufferViews.flatMap((v) => [v, v.extensions?.EXT_meshopt_compression]).filter((v) => v?.buffer === 0 && !pics.includes(v)), keep = [], tail = []; let at = 0, cut = 0, t = 0; const cuts = [];
+  for (const v of pics) { const o = v.byteOffset ?? 0, n = v.byteLength & ~7; keep.push(bin.subarray(at, o)); tail.push(bin.subarray(o, o + v.byteLength)); at = o + n; cuts.push([o, n]); cut += n; v.byteOffset = t; t += v.byteLength; } keep.push(bin.subarray(at)); // whole eights go, so that everything else stays aligned
+  for (const v of places) { const o = v.byteOffset ?? 0; for (const [c, n] of cuts) { if (o < c + n && o + v.byteLength > c) throw new Error('a picture overlaps other data'); if (c < o) v.byteOffset -= n; } }
+  J.buffers[0].byteLength -= cut; J.asset.extras = { ...J.asset.extras, tail: true }; return { glb: write(J, Buffer.concat(keep)), tail: Buffer.concat(tail) };
+}
+export function join(glb, tail) { const { J, bin } = read(glb), base = Math.ceil(bin.length / 8) * 8; for (const i of new Set(J.images.map((q) => q.bufferView))) J.bufferViews[i].byteOffset += base; J.buffers[0].byteLength = base + tail.length; delete J.asset.extras.tail; if (!Object.keys(J.asset.extras).length) delete J.asset.extras; return write(J, Buffer.concat([bin, Buffer.alloc(base - bin.length), tail])); }
+export const stripped = (glb) => !!read(glb).J.asset?.extras?.tail;
