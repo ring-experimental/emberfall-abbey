@@ -2,7 +2,7 @@
 
 브라우저(WebGPU)에서 동작하는 다크 판타지 액션 RPG.
 
-**플레이: https://ring-experimental.github.io/emberfall-abbey/** (최신 데스크톱 Chrome · Edge, WebGPU 필요. 처음에 수백 MB를 받습니다)
+**플레이: https://emberfall-abbey.pages.dev/** (최신 데스크톱 Chrome · Edge, WebGPU 필요. 처음에 수백 MB를 받습니다)
 
 ## 실행
 
@@ -14,7 +14,7 @@
 저장소의 `main`에는 소스만 있습니다. 모델·그림·소리(`public/`, 약 1.3 GB)는 배포본에서 되받습니다.
 
 - `npm install` → `npm run assets` → `npm run dev` : 처음 내려받아 실행하기
-- `npm run deploy` : 빌드해서 GitHub Pages(`gh-pages`)에 올립니다. 큰 파일은 gzip으로 묶고, 브라우저가 받으면서 풉니다(`src/engine/net.js`). 사이트 한도가 1 GB인데 지금 약 945 MB라, 에셋을 더 넣으려면 먼저 줄여야 합니다
+- `npm run deploy` : 빌드해서 Cloudflare Pages(프로젝트 `emberfall-abbey`)에 올립니다. 처음 한 번 `npx wrangler login`이 필요합니다. 큰 파일은 gzip으로 묶고, 브라우저가 받으면서 풉니다(`src/engine/net.js`). 파일 하나는 묶은 뒤 25 MiB를 넘을 수 없습니다(지금 가장 큰 것은 `ship.bc7`, 24.9 MB)
 - 첫 접속은 시작 전에 약 504 MB, 모두 합쳐 약 643 MB를 받습니다. 시작 지점에서 45 m(적은 55 m) 안의 것과 멀리서도 보이는 절벽·바위산·배만 기다리고, 나머지는 주인공에게 가까운 것부터 플레이 중에 받습니다(`Queue`, `src/engine/stream.js`)
 - 배포본의 모델에는 WebP 그림이 없습니다. BC7을 못 쓰는 그래픽카드만 `.webps`를 따로 받습니다(`tools/strip.mjs`, `src/engine/bc.js`)
 - 점검: `node tools/tests/late.mjs [주소] [Mbps]`(느린 회선에서 서둘러 시작), `node tools/tests/resume.mjs [주소]`(저장 여섯 곳에서 이어하기)

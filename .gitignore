@@ -1,7 +1,6 @@
 node_modules
 dist
 .pages
-.pages.git
 # 모델·그림·소리(약 1.3 GB)는 형상 관리하지 않는다. 배포본에서 되받는다: npm run assets
 public
 assets-src
@@ -17,3 +16,4 @@ docs/shots
 *.log
 .env*
 .claude
+.wrangler

@@ -2,7 +2,7 @@
 // through here); if the whole loading phase still stops, the page reloads itself, at most twice, and then says so.
 const F = window.fetch.bind(window), IDLE = /^(localhost|127\.|\[::1)/.test(location.hostname) ? 7000 : 25000, KEY = 'emberfall.reload'; const now = () => performance.now(); export const net = { last: now(), retries: 0 }; const LOCAL = /^(localhost|127\.|\[::1)/.test(location.hostname); export const local = LOCAL; const touch = () => (net.last = now());
 // whole answers, not chunks: reading 400 MB piece by piece costs more time than loading it. Silence is measured over all requests together, and a busy main thread does not count as silence
-// GitHub Pages sends big binaries as they are, so tools/deploy.mjs packs them (gzip) under the same name; the full 8-byte head is checked, no plain file of ours begins like that
+// the web host sends big binaries as they are, so tools/deploy.mjs packs them (gzip) under the same name; the full 8-byte head is checked, no plain file of ours begins like that
 const open = async (b) => { const h = new Uint8Array(b, 0, Math.min(8, b.byteLength)); if (h.length < 8 || h[0] !== 0x1f || h[1] !== 0x8b || h[2] !== 8 || h[3] | h[4] | h[5] | h[6] | h[7]) return b; const r = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); touch(); return r; };
 // files asked for before anyone needs them (the GPU takes most of a second to wake up)
 const early = new Map(), at = (u) => new URL(u, location.href).pathname; export function warm(...urls) { for (const u of urls) early.set(at(u), F(u).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer().then(open).then((b) => { touch(); return { b, h: r.headers }; }); }).catch(() => null)); }
