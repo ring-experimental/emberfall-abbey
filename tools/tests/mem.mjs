@@ -1,0 +1,1 @@
+export default async ({ ev, log }) => { log(await ev(async () => { const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); return { v: a.info.vendor, arch: a.info.architecture, d: a.info.description, m: r.info.memory }; })); };

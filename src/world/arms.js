@@ -1,0 +1,26 @@
+// Weapons that come out of the mountain, built here instead of being loaded: a sword of black glass, Hakon's hammer that never cools, a broken tooth. Grip at the origin, the blade along +y (WLEN in actor.js says how long).
+import * as THREE from 'three/webgpu'; import { vec3, vec4, float, mix, smoothstep, abs, positionLocal, mx_noise_float, time } from 'three/tsl'; import { GMat } from '../engine/gmat.js'; import { bar, bx, flat, block, mergeGeometries, heat } from './cradle.js'; import { iron } from './belfry.js';
+const P = positionLocal, hs = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+const set = (...L) => { const g = new THREE.Group(); for (const [geo, m] of L) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } return g; };
+const hide = () => { const m = new GMat(); m.name = 'hide'; m.metalness = 0; const n = mx_noise_float(P.mul(vec3(60, 22, 60))); m.colorNode = vec4(vec3(.085, .052, .034).mul(n.mul(.5).add(1)).mul(smoothstep(.2, .8, abs(P.y.mul(38).sin())).mul(.5).add(.5)), 1); m.roughness = .85; return m; };
+const ring = (y, r, t = .011) => new THREE.TorusGeometry(r, t, 6, 18).rotateX(Math.PI / 2).translate(0, y, 0);
+// knapped on both sides: every flake left a hollow, the edge is where two of them meet
+export function obsidian() {
+  const n = 22, V = [], row = (i) => { const t = i / n, y = .12 + t * .86, w = .05 * (1 - .28 * t) * Math.sqrt(Math.max(0, 1 - Math.max(0, t - .74) ** 2 / .0677)) + .0008, d = .0135 * (1 - t * .45), j = (s, k) => 1 + (hs(i, s) - .5) * k; return [[w * j(1, .26), y, 0], [w * .42 * j(2, .5), y + .012 * j(3, 2), d * j(4, .5)], [-w * .38 * j(5, .5), y - .01 * j(6, 2), d * j(7, .5)], [-w * j(8, .26), y, 0], [-w * .42 * j(9, .5), y + .01, -d * j(10, .5)], [w * .38 * j(11, .5), y - .012, -d * j(12, .5)]]; };
+  for (let i = 0; i < n; i++) { const a = row(i), b = row(i + 1); for (let k = 0; k < 6; k++) { const q = (k + 1) % 6; V.push(...a[k], ...a[q], ...b[k], ...a[q], ...b[q], ...b[k]); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.computeVertexNormals();
+  const m = new GMat(); m.name = 'glass'; m.metalness = 0; const edge = smoothstep(.022, .046, abs(P.x)); m.colorNode = vec4(mix(vec3(.018, .018, .024), vec3(.11, .1, .12), edge), 1); m.roughness = .11; m.envNode = mix(vec3(1.4), vec3(2.2), edge); m.side = THREE.DoubleSide;
+  return set([g, m], [flat([new THREE.CylinderGeometry(.017, .019, .24, 10).translate(0, .01, 0)]), hide()], [flat([bx(.17, .03, .036, 0, .13, 0), ring(-.1, .021), new THREE.IcosahedronGeometry(.027, 1).translate(0, -.125, 0)]), iron(P)]);
+}
+export function hotMaul() {
+  const head = mergeGeometries([block(.4, .2, .2, { rough: .012, cell: .05 }).translate(0, 1.17, 0), block(.07, .25, .25, { rough: .01, cell: .06 }).translate(-.2, 1.17, 0), block(.07, .25, .25, { rough: .01, cell: .06 }).translate(.2, 1.17, 0)]); head.deleteAttribute('sto'); head.deleteAttribute('uv');
+  const m = iron(P); m.name = 'hotiron'; const cr = smoothstep(.12, .0, abs(mx_noise_float(P.mul(vec3(13, 15, 13))).add(mx_noise_float(P.mul(31)).mul(.35)))), end = smoothstep(.1, .23, abs(P.x)), br = mx_noise_float(vec3(P.x.mul(4), P.z.mul(4), time.mul(.5))).mul(.12).add(.92); m.emissiveNode = heat(cr.mul(.34).add(end.mul(cr.mul(.4).add(.3))).mul(br)).mul(.8);
+  return set([head, m], [flat([new THREE.CylinderGeometry(.022, .027, 1.6, 10).translate(0, .46, 0), ring(.95, .036), ring(1.03, .036), ring(-.32, .031), new THREE.IcosahedronGeometry(.04, 1).translate(0, -.36, 0), bar(0, 1.24, 0, 0, 1.34, 0, .03, 8)]), iron(P)], [new THREE.CylinderGeometry(.0275, .0295, .5, 10).translate(0, .02, 0), hide()]);
+}
+// curved like a sabre, thick at the root; what is left of the fire sits deep in the cracks
+export function fang() {
+  const n = 26, q = 12, V = [], c = (i, k) => { const t = i / n, a = k / q * 6.2832, r = .078 * (1 - t) ** .62 + .0015, bend = .3 * t * t, f = 1 + .05 * Math.cos(a * 5) * (1 - t); return [bend - .02 + Math.cos(a) * r * 1.05 * f, .2 + t * 1.16, Math.sin(a) * r * .56 * f]; };
+  for (let i = 0; i < n; i++) for (let k = 0; k < q; k++) V.push(...c(i, k), ...c(i + 1, k), ...c(i, k + 1), ...c(i, k + 1), ...c(i + 1, k), ...c(i + 1, k + 1)); let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.computeVertexNormals();
+  const m = new GMat(); m.name = 'tooth'; m.metalness = 0; const y = P.y.sub(.2).div(1.16), n1 = mx_noise_float(P.mul(vec3(26, 5, 26))), cr = smoothstep(.1, 0, abs(mx_noise_float(P.mul(vec3(11, 5, 11))).add(n1.mul(.25)))).mul(smoothstep(.75, .1, y)); m.colorNode = vec4(mix(vec3(.13, .075, .045), vec3(.58, .5, .38), smoothstep(.02, .7, y.add(n1.mul(.12)))).mul(cr.mul(.6).oneMinus()), 1); m.roughnessNode = mix(float(.7), float(.26), y); m.emissiveNode = heat(cr.mul(.42)).mul(.75); m.side = THREE.DoubleSide;
+  return set([g, m], [flat([new THREE.CylinderGeometry(.021, .025, .62, 10).translate(0, -.08, 0)]), hide()], [flat([new THREE.CylinderGeometry(.062, .036, .12, 12).translate(0, .24, 0), ring(.3, .07, .012), ring(.18, .034), ring(-.38, .029), new THREE.IcosahedronGeometry(.035, 1).translate(0, -.41, 0)]), iron(P)]);
+}
+

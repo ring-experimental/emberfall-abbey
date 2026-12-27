@@ -1,0 +1,4 @@
+import { io, Rig, retarget, writeClip } from './lib-rig.mjs'; import fs from 'node:fs';
+const [tf, tk, out, ...cl] = process.argv.slice(2); const td = await io.read(tf); const T = new Rig(td, tk); for (const a of td.getRoot().listAnimations()) a.dispose(); const buf = td.getRoot().listBuffers()[0]; console.log('target bones', Object.keys(T.bone).length, 'leg', T.legLen.toFixed(3));
+for (const c of cl) { const [f, k, an, a, b, name] = c.split('@'); const sd = await io.read(f), S = new Rig(sd, k); const A = sd.getRoot().listAnimations().find((x) => !an || x.getName().includes(an)); const r = retarget(S, A, T, { ...(a ? { t0: +a, t1: +b } : {}) }); writeClip(td, T, name || A.getName(), r, buf); console.log(name || A.getName(), 'src bones', Object.keys(S.bone).length, 'dur', r.dur.toFixed(2), 'root', r.root.x.at(-1).toFixed(2), r.root.z.at(-1).toFixed(2)); }
+fs.mkdirSync('assets-src/tmp', { recursive: true }); await io.write(out, td);

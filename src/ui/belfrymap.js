@@ -1,0 +1,23 @@
+// Map of the sunken belfry, one sheet per floor, drawn from the same plan as the stone. Only what the pilgrim has set foot in is on it.
+import { ROOMS, TOWERS, DOORS, BREAKS, HOLES, BLOCKS, LIFT, FLOORS, FY, ARENA, SH } from '../game/belfry/plan.js'; import { BELLS, GATES, CHAIN, SHRINES3, FALSE, GREAT } from '../game/belfry/stuff.js';
+const H = 22.4, oct = (a) => { const k = a * Math.tan(Math.PI / 8); return [[a, k], [k, a], [-k, a], [-a, k], [-a, -k], [-k, -a], [k, -a], [a, -k]]; }, path = (P) => 'M' + P.map((p) => p.map((v) => +v.toFixed(2)).join(' ')).join('L') + 'Z', box = (x0, x1, z0, z1, c) => `<rect x="${x0}" y="${z0}" width="${(x1 - x0).toFixed(2)}" height="${(z1 - z0).toFixed(2)}" class="${c}"/>`;
+const PART = { r1: 'r1', q3: 'r3', f1: 't1', f2: 't1', d2: 't2', d3: 't2', f3: 't3', f4: 't3', t4: 't4' };
+export const floorOf = (y) => (y > 34 ? 0 : y > 26 ? 1 : y > 18.4 ? 2 : y > 10.6 ? 3 : 4);
+export const floorsSeen = (S) => { const M = S.bmap ?? {}; return FLOORS.map((_, f) => (f === 4 ? !!M.z5 : ROOMS.some((r) => r.f === f && M[r.id]) || !!M['r' + (f + 1)])); };
+// f: floor; returns markup with the ink and the marks; at(x, z) places anything else on the sheet
+export const at = (x, z) => `left:${((x + H) / H * 50).toFixed(2)}%;top:${((z + H) / H * 50).toFixed(2)}%`;
+export function sheet(S, f) {
+  const M = S.bmap ?? {}, F = S.flags, has = (k) => !!F['b.' + k], seen = (k) => !!M[PART[k] ?? k], y = FY[f]; let g = '', m = ''; const mark = (c, x, z, t = '') => (m += `<i class="${c}" style="${at(x, z)}">${t}</i>`);
+  if (f === 4) { g += `<path d="${path(oct(ARENA.ap))}" class="r"/><circle r="${ARENA.hole}" class="lit"/>`; mark('t', 0, 6.4, '종의 바닥'); if (has('fall')) mark('gb', GREAT.rest[0], GREAT.rest[2]); if (F.odran) mark('s', ...[SHRINES3.deep.p[0], SHRINES3.deep.p[2]]); }
+  else {
+    if (seen('r' + (f + 1))) { g += `<path fill-rule="evenodd" d="${path(oct(SH.out))}${f < 3 ? path(oct(SH.wall)) : ''}" class="r"/>`; for (const P of BREAKS[f] ?? []) g += `<path d="${path(P)}" class="gap"/>`; if (f === 3) g += `<circle r="${ARENA.hole}" class="${has('fall') ? 'gap' : 'blk'}"/>`; if (f === 1 && !has('fall')) g += box(-6.9, 6.9, -.85, .85, 'r'); }
+    for (const T of TOWERS) { const up = Math.abs(T.y0 - y) < 1, dn = Math.abs(T.y1 - y) < 1.2; if (!M[T.id] || (!up && !dn)) continue; const [x, z] = T.c; g += box(x - 4.5, x + 4.5, z - 4.5, z + 4.5, 'r'); for (let i = 0; i < 8; i++) g += `<path d="M${x - 4.5} ${z - 3.6 + i}H${x - 2.3}M${x + 2.3} ${z - 3.6 + i}H${x + 4.5}" class="st"/>`; g += box(x - 2.3, x + 2.3, z - 2.3, z + 2.3, 'blk'); mark('t sm', x, z - .9, up ? '아래로' : '위로'); }
+    for (const R of ROOMS) if (R.f === f && seen(R.id)) { const [a, b, c, d] = R.r; g += box(a, b, c, d, 'r'); for (const q of HOLES) if (Math.abs(q[5] - y) < .5 && q[0] >= a - 1 && q[1] <= b + 1 && q[2] >= c - 1 && q[3] <= d + 1) g += box(q[0], q[1], q[2], q[3], 'gap'); for (const q of BLOCKS) if (Math.abs(q[4] - y) < .7 && q[0] >= a - .1 && q[1] <= b + .1 && q[2] >= c - .1 && q[3] <= d + .1) g += box(q[0], q[1], q[2], q[3], 'blk'); const [nx, nz] = R.bays; if (R.col !== 0) for (let i = 1; i < nx; i++) for (let k = 1; k < nz; k++) g += `<circle cx="${(a + (b - a) * i / nx).toFixed(2)}" cy="${(c + (d - c) * k / nz).toFixed(2)}" r=".42" class="col"/>`; mark('t', (a + b) / 2, (c + d) / 2, R.n); }
+    for (const D of DOORS) { if (Math.abs(D.y - y) > .8) continue; const A = D.id.slice(0, 2), B = D.id.slice(2); if (!seen(A) && !seen(B)) continue; if (D.plain && !has(D.id === 'c3b3' ? 'w1' : 'w2')) continue; const X = D.ax === 'x', [x, z] = D.c, l = D.len / 2 + .12, w = D.w / 2; g += box(x - (X ? l : w), x + (X ? l : w), z - (X ? w : l), z + (X ? w : l), 'dr'); const q = GATES.find((e) => e.door === D.id); if (q && !has(q.id) && !((q.bars || q.id === 's2') && has('fall'))) g += box(x - (X ? .28 : w), x + (X ? .28 : w), z - (X ? w : .28), z + (X ? w : .28), 'gt'); }
+    if (seen('h' + (f + 1)) && (f === 0 || f === 3)) { g += box(...LIFT.r.slice(0, 2), LIFT.r[2], LIFT.r[3], 'blk'); mark('t sm', 15.5, -16.2, has('s5') ? '승강기' : '멈춘 승강기'); }
+    if (seen('r' + (f + 1)) && (f === 1 || f === 2) && has('s3')) mark('t sm', CHAIN.x, CHAIN.z + .6, '사슬');
+    for (const q of BELLS) { const r = ROOMS.find((R) => R.f === f && seen(R.id) && Math.abs(q.y - y) < 1.2 && q.x > R.r[0] && q.x < R.r[1] && q.z > R.r[2] && q.z < R.r[3]); if (r) mark('bl' + (has(q.id) ? ' on' : ''), q.x, q.z); }
+    for (const [k, s] of Object.entries(SHRINES3)) if (s.f === f && (S.shrines.includes(k) || seen(k === 'bell' ? 'a1' : 'b3'))) mark('s' + (S.shrines.includes(k) ? '' : ' no'), s.p[0], s.p[2]);
+  }
+  return `<svg viewBox="${-H} ${-H} ${H * 2} ${H * 2}">${g}</svg>${m}`;
+}
