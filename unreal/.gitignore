@@ -4,5 +4,10 @@ Intermediate/
 Saved/
 DerivedDataCache/
 Build/
+!Emberfall/Build/
+Emberfall/Build/*
+!Emberfall/Build/Windows/
+Emberfall/Build/Windows/*
+!Emberfall/Build/Windows/Application.ico
 .vs/
 *.sln

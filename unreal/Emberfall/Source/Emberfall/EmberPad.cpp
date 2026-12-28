@@ -10,11 +10,19 @@
 #include "Misc/CommandLine.h"
 
 static TAtomic<bool> GSony{ false };
-bool EmPadIsSony() { return GSony; }
-FString EmPadText(const FString& S)
+static int32 Asked() { static const int32 N = [] { int32 V = -1; FParse::Value(FCommandLine::Get(), TEXT("EmSony="), V); return V; }(); return N; } // -EmSony=0/1: whose pictures, for checks
+static int32 GWish = -1; void EmPadPictures(int32 Whose) { GWish = Whose; }
+bool EmPadIsSony() { const int32 A = Asked() < 0 ? GWish : Asked(); return A < 0 ? bool(GSony) : A > 0; }
+FString EmPadText(const FString& S, int32 Whose)
 {
-	if (!GSony) return S; static const TMap<FString, FString> M = { { TEXT("A"), TEXT("×") }, { TEXT("B"), TEXT("동그라미") }, { TEXT("X"), TEXT("네모") }, { TEXT("Y"), TEXT("세모") }, { TEXT("LB"), TEXT("L1") }, { TEXT("RB"), TEXT("R1") }, { TEXT("LT"), TEXT("L2") }, { TEXT("RT"), TEXT("R2") } }; FString O, W;
-	auto Flush = [&] { if (auto* Q = M.Find(W); Q && W.Equals(W.ToUpper(), ESearchCase::CaseSensitive)) O += *Q; else O += W; W.Reset(); }; for (TCHAR C : S) if (C < 128 && FChar::IsAlnum(C)) W += C; else { Flush(); O += C; } Flush(); return O.Replace(TEXT("메뉴 단추"), TEXT("OPTIONS 단추"));
+	static const TCHAR* N[] = { TEXT("A"), TEXT("B"), TEXT("X"), TEXT("Y"), TEXT("LB"), TEXT("RB"), TEXT("LT"), TEXT("RT"), TEXT("왼쪽 막대"), TEXT("오른쪽 막대"), TEXT("왼쪽 막대 누르기"), TEXT("오른쪽 막대 누르기"), TEXT("오른쪽 막대 튕기기"), TEXT("십자 왼쪽"), TEXT("십자 위"), TEXT("십자 오른쪽"), TEXT("십자 아래"), TEXT("메뉴 단추"), TEXT("지도 단추") }; // the order of EEmKey
+	const TCHAR To = 0xE000 + ((Whose < 0 ? EmPadIsSony() : Whose > 0) ? 32 : 0); FString O; auto An = [&](int32 I) { return S.IsValidIndex(I) && S[I] < 128 && FChar::IsAlnum(S[I]); };
+	for (int32 I = 0; I < S.Len();)
+	{
+		int32 Best = -1, Len = 0; for (int32 K = 0; K < UE_ARRAY_COUNT(N); K++) { const int32 L = FCString::Strlen(N[K]); if (L > Len && !FCString::Strncmp(*S + I, N[K], L) && (K > 7 || (!An(I - 1) && !An(I + L)))) { Best = K; Len = L; } }
+		if (Best < 0) { O += S[I++]; continue; } I += Len; if (O.EndsWith(TEXT("[")) && S.IsValidIndex(I) && S[I] == ']') { O.LeftChopInline(1); I++; } O += TCHAR(To + Best);
+	}
+	return O;
 }
 
 #if PLATFORM_WINDOWS

@@ -17,7 +17,7 @@ def stone(name, kinds, tail, loose=False, outs=(), more=None):
         a = ex(m, 'TransformPosition', transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL); ML.connect_material_expressions(i['WP'], '', a, ''); b = ex(m, 'Transform', transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL); ML.connect_material_expressions(i['VN'], '', b, ''); i['LP'] = a; i['LN'] = b
     for s in dict.fromkeys(k[0] for k in kinds):
         for q in ('diff', 'arm', 'nor'): i[s + q[0].upper()] = texo(m, f'T_{s}_{q}')
-    code = LIB + GRAD + ('float3 W=P; P=LP.xzy/100; N=normalize(LN.xzy);\n' if loose else 'float3 W=P;\n') + f'int id=int(VC.r*{kinds[0][4] if len(kinds[0]) > 4 else 5.1}+.5); float3 w=E.w3(N),d=0,a=0,tn=N,tint=1; float grey=.5; float3 dX=ddx(P),dY=ddy(P);\n'
+    code = LIB + GRAD + ('float3 W=P; P=LP.xzy/100; N=normalize(LN.xzy);\n' if loose else 'float3 W=P;\n') + f'int id=int(VC.r*{kinds[0][4] if len(kinds[0]) > 4 else 5.1}+.5); float3 w=E.w3(N),d=0,a=0,tn=N,tint=1; float grey=.5; float3 dX=DDX(P),dY=DDY(P);\n'
     for n, (s, k, t, g, *_) in enumerate(kinds): code += f'[branch] if(id=={n}{"||id>" + str(n) if n == len(kinds) - 1 else ""}){{ float3 q=P*{k}; G.dx=dX*{k}; G.dy=dY*{k}; d=G.tri({s}D,q,w); a=G.tri({s}A,q,w); tn=G.triN({s}N,q,w,N); tint=float3({t[0]},{t[1]},{t[2]}); grey={g}; }}\n'
     code += 'float n1=E.noise(P*.34)*1.25,n2=E.noise(P*float3(1.7,.5,1.7))*1.25,ao=VC.g,worn=VC.b,up=N.y,lum=dot(d,float3(.3,.5,.2)); float3 c=lerp(d,lum,grey)*tint*(n1*.28+1)*lerp(.62,1,smoothstep(.15,.85,ao))*(worn*.55+1); c*=lerp(1,.66,smoothstep(.05,.7,n2)*smoothstep(.6,.2,abs(up))); float r=a.g; float3 n=tn;\n' + tail
     if loose:
@@ -37,7 +37,7 @@ def thing(name, code, sets_={}, metal=False, par=None, glow=False):
         for q in ('diff', 'arm', 'nor'): i[s + q[0].upper()] = texo(m, f'T_{t}_{q}')
     c = custom(m, LIB + 'P=LP.xzy/100; N=normalize(LN.xzy); float3 n=N,c=0; float r=.5,ao=1,me=0; float3 gl=0;\n' + code + ('GL=gl; ' if glow else '') + 'ON=n.xzy; RG=clamp(r,.06,1); AO=ao; ME=me; return c;', i, STDO + [('ME', F1)] + ([('GL', F3)] if glow else [])); t = ex(m, 'Transform', transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD); ML.connect_material_expressions(c, 'ON', t, ''); ML.connect_material_property(t, '', P.MP_NORMAL); done(m, c, [q for q in STD if q[0] != 'ON'] + [('ME', P.MP_METALLIC)] + ([('GL', P.MP_EMISSIVE_COLOR)] if glow else []))
 thing('bronze', 'float q=E.noise(P*1.3)*1.25+E.noise(P*float3(6,1.2,6))*.62,k=smoothstep(-.35,.5,q); c=lerp(float3(.42,.25,.11),float3(.085,.19,.155),k); me=lerp(.95,.35,k); r=lerp(.34,.82,k);\n')
-thing('iron', 'float k=smoothstep(-.2,.45,E.noise(P*5)*1.25); c=lerp(float3(.12,.118,.12),float3(.16,.08,.04),k); me=lerp(.8,.15,k); r=lerp(.45,.92,k);\n')
+thing('iron', 'float k=smoothstep(-.22,.42,E.gn(P*2.3)+E.gn(P*9)*.55+E.gn(P*31)*.4); c=lerp(float3(.12,.118,.12),float3(.16,.08,.04),k); me=lerp(.8,.15,k); r=lerp(.45,.92,k);\n')
 thing('beam', 'float3 w=E.w3(N),q=P*.9; float3 d=E.tri(SD,q,w),a=E.tri(SA,q,w); c=lerp(d,dot(d,.33),.5)*float3(.62,.52,.44); n=E.triN(SN,q,w,N); r=a.g; ao=a.r;\n', {'S': 'bark'})
 thing('plaster', 'float3 w=E.w3(N),q=P*.3; float3 d=E.tri(SD,q,w); float n0=E.noise(P*2.1)*1.25,v=E.noise(P*1.1+7.3)*1.25,cr=smoothstep(.03,0,abs(E.noise(P*3.4+n0*.5)))*smoothstep(.02,.3,v); c=dot(d,.33)*float3(1.12,1.12,1.14)*(n0*.35+1)*(smoothstep(-.7,.3,v)*.4+.6)*(1-cr*.8); n=E.triN(SN,q,w,N); r=.95;\n', {'S': 'plaster'})
 if not want or 'blackwater' in want:
@@ -52,7 +52,7 @@ if not want or 'coldfloor' in want: # the floor of the bell when it burns: crack
     done(m, custom(m, LIB + '''float t=View.GameTime; float n=E.noise(float3(P.xz*.55,t*.12))*1.25,q=E.noise(float3(P.xz*1.7,t*.5))*1.25,v=smoothstep(.09,0,abs(n+q*.22)),g=smoothstep(.5,0,abs(n+q*.3)),f=smoothstep(-.2,.6,E.noise(float3(P.xz*1.1,t*3))*1.25); return (float3(.35,1.4,5)*v*K*1.5+float3(.08,.34,1.4)*g*K*.6+float3(.5,1.9,5.5)*Fl*(f*.8+.35))*3;''', i), [('return', P.MP_EMISSIVE_COLOR)])
 if not want or 'surge' in want: # a low wall of cold fire running outwards: an open ring, V upwards by the height above the floor
     m = new('M_surge', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'OP': ex(m, 'ObjectPositionWS'), 'On': ex(m, 'ScalarParameter', parameter_name='On', default_value=1), 'H': ex(m, 'ScalarParameter', parameter_name='H', default_value=.75), 'Tint': ex(m, 'VectorParameter', parameter_name='Tint', default_value=unreal.LinearColor(.4, 1.6, 5.5, 1))}
-    done(m, custom(m, LIB + '''float2 d=(WP.xy-OP.xy)/100; float a=atan2(d.y,d.x),R=length(d),h=saturate((WP.z-Tint.a)/100/H),t=View.GameTime; float n=E.noise(float3(cos(a)*R*2.2,h*2.6-t*3.4,sin(a)*R*2.2))*1.25; float k=smoothstep(h*1.25-.35,h*1.25+.25,n*.5+.62-h*.35); return Tint.rgb*k*(1-h)*On*3.2;''', i), [('return', P.MP_EMISSIVE_COLOR)])
+    done(m, custom(m, LIB + '''float2 d=(WP.xy-OP.xy)/100; float a=atan2(d.y,d.x),R=length(d),h=saturate(WP.z/100/H),t=View.GameTime; float n=E.noise(float3(cos(a)*R*2.2,h*2.6-t*3.4,sin(a)*R*2.2))*1.25; float k=smoothstep(h*1.25-.35,h*1.25+.25,n*.5+.62-h*.35); return Tint.rgb*k*(1-h)*On*3.2;''', i), [('return', P.MP_EMISSIVE_COLOR)])
 
 # ---------------------------------------------------------------- the cradle of fire. The state of its lava is known to all of its stone: MPC_Cradle (Lv, Was, Hot, Cold; Dark: something that passes under the crust)
 MPC = None
@@ -73,8 +73,8 @@ ASH = """float idv=VC.r*5.1,glass=smoothstep(4.4,4.6,idv),ashy=smoothstep(3.4,3.
 float ash=smoothstep(.62,.93,up)*smoothstep(-.25,.5,n1+n2*.4+(1-ao)*.5)*(smoothstep(24,37,W.y)*.6+.25)*(1-glass); c=lerp(c,float3(.17,.162,.16)*(lum*.8+.7),ash*.75); float deep=smoothstep(.3,.62,ashy+n1*.22+n2*.16)*smoothstep(.5,.8,up); c=lerp(c,float3(.15,.141,.136)*(n1*.16+n2*.1+1),deep);
 n=normalize(lerp(n,N,max(glass*.72,deep*.8))); r=lerp(r,n2*.09+.17,glass);
 """
-RIM = HEAT + """float dy=W.y-Lv,crk=smoothstep(.17,.015,abs(E.noise(P*1.55)*1.25+n2*.4)),flo=smoothstep(.35,.75,up)*smoothstep(.3,.6,dy),rim=Nr*smoothstep(1.5,.05,dy+n2*.35)*(1-flo); float bare=Nr*smoothstep(.25,-.5,W.y-Was)*smoothstep(-.3,.3,dy)*Hot,left=bare*smoothstep(.15,.95,Hot+crk*.45-n1*.35-.15)*lerp(1,smoothstep(.76,.9,Hot),flo);
-float hh=max(rim*rim*(crk*.4+.24),left*(crk*.44+.1+Hot*.06)); GL=(H.h(rim*rim*(crk*.4+.24))*2.2+H.h(left*(crk*.5+.3))*.8)*(1-Cold*.8); c*=lerp(1,.5,rim);
+RIM = HEAT + """float dy=W.y-Lv,crk=max(smoothstep(.02,.0,abs(E.gn(P*2.6)+E.gn(P*8.3)*.35+E.gn(P*21)*.12))*.8*smoothstep(-.1,.35,E.gn(P*.8+3)),smoothstep(.5,.18,a.r)*.8),flo=smoothstep(.35,.75,up)*smoothstep(.3,.6,dy),rim=Nr*smoothstep(1.5,.05,dy+n2*.35)*(1-flo); float bare=Nr*smoothstep(.25,-.5,W.y-Was)*smoothstep(-.3,.3,dy)*Hot,left=bare*smoothstep(.15,.95,Hot+crk*.45-n1*.35-.15)*lerp(1,smoothstep(.76,.9,Hot),flo);
+float hh=max(rim*rim*(crk*.4+.24),left*(crk*.44+.1+Hot*.06)); GL=(H.h(rim*rim*(crk*.34+.02+lum*.12))*2.2+H.h(left*(crk*.5+.1+lum*.3))*.8)*(1-Cold*.8); c*=lerp(1,.5,rim);
 """
 stone('cradle', CRA, ASH + RIM, outs=[('GL', P.MP_EMISSIVE_COLOR)], more=lambda m, i: {**cp(m, 'Lv', 'Was', 'Hot', 'Cold'), 'Nr': (i['VC'], 'A')}); stone('cradle_loose', CRA, ASH, loose=True)
 if not want or 'lava' in want: # cold plates adrift, the cracks between them open and close; VC.r: nearness to a shore
@@ -83,6 +83,41 @@ if not want or 'lava' in want: # cold plates adrift, the cracks between them ope
 float3 tq=E.tx(SA,q*.21); float2 nx=E.nm(SN,q*.21).xy; float shore=smoothstep(.35,1,VC.r+b*.35),wd=lerp(.05,.21,big)+shore*.16,crk=smoothstep(wd,wd*.1,r+(tq.r-.6)*.09),skin=smoothstep(wd*3.6,wd,r); float h=max(crk*(big*.24+.68),skin*.27*(tq.r*.7+.45))+shore*.16;
 float2 v=p-Dark.xy; float dc=cos(Dark.z),ds=sin(Dark.z),al=v.x*ds+v.y*dc,si=v.x*dc-v.y*ds,body=smoothstep(1,.35,length(float2(si/max(al*.1+1.7,.5),al/6.4))),wing=smoothstep(1,.4,length(float2(si/6.6,(al-1.2+abs(si)*.28)/1.5)));
 GL=H.h(clamp(h,.04,1))*(1-max(body,wing)*Dark.w*.93)*(1-Cold)*2.6; ON=normalize(float3(nx.x*.8,1,nx.y*.8)).xzy; RG=clamp(tq.g*.35+.62,.2,1); AO=1; return float3(.013,.009,.008)*(tq.g*.9+.4);""", i, STDO + [('GL', F3)]), STD + [('GL', P.MP_EMISSIVE_COLOR)])
+# the same for graphics cards with time to spare: plates of crust with their own grain, cracks that lie deeper than the crust, melt that flows in them. Pictures: ambientCG Lava001, Lava004 (CC0)
+FIRE = """struct Fi { float2 h2(float2 i){ uint2 x=uint2(int2(i)+65536)*uint2(1664525u,1013904223u); x.x+=x.y*1664525u; x.y+=x.x*1664525u; x^=x>>16; x.x+=x.y*1664525u; x.y+=x.x*1664525u; x^=x>>16; return float2(x&0xffff)/65535.; }
+ float2 c(float2 i,float t){ float2 h=h2(i); return .5+.36*sin(t+6.2832*h); }
+ float4 vo(float2 x,float t,out float2 dir){ float2 n=floor(x),f=x-n,mg=0,mr=0; float md=9; [loop] for(int k=0;k<9;k++){ float2 g=float2(k%3-1,k/3-1),r=g+c(n+g,t)-f; float d=dot(r,r); if(d<md){ md=d; mr=r; mg=g; } } float e=9; dir=0; [loop] for(int j=0;j<25;j++){ float2 g=mg+float2(j%5-2,j/5-2),r=g+c(n+g,t)-f,v=r-mr; if(dot(v,v)>1e-5){ float l=dot(.5*(mr+r),normalize(v)); if(l<e){ e=l; dir=normalize(v); } } } return float4(e,sqrt(md),h2(n+mg+17)); }
+ float3 col(float h){ h=saturate(h); return float3(.0,.0,.0)+float3(.55,.018,.0012)*smoothstep(.02,.3,h)+float3(2.6,.34,.018)*smoothstep(.25,.6,h)+float3(4.2,1.7,.16)*smoothstep(.55,.85,h)+float3(3.2,2.7,.7)*smoothstep(.82,1.,h); } } F;
+"""
+if not want or 'lava_hi' in want:
+    m = new('M_lava_hi', **{**nan, 'two_sided': False}); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'VC': ex(m, 'VertexColor'), 'ME': texo(m, 'T_lava_melt_diff'), 'CA': texo(m, 'T_lava_crust_arm'), 'CN': texo(m, 'T_lava_crust_nor'), **cp(m, 'Cold', 'Dark')}
+    done(m, custom(m, LIB + FIRE + """float2 p=P.xz-float2(1200,0); float t=View.GameTime; float2 dx=DDX(p),dy=DDY(p); float fw=max(length(dx),length(dy)); SamplerState S=E.S();
+float big=E.gn(float3(p*.085,t*.012)),mid=E.gn(float3(p*.33,t*.02+7)),shore=smoothstep(.45,1,VC.r); float hot=smoothstep(-.18,.42,big+mid*.35); float wd=lerp(.008,.42,pow(hot,2.4))+shore*.12;
+float3 V=normalize(View.TranslatedWorldCameraOrigin-(WP+DFHackToFloat(ResolvedView.PreViewTranslation))).xzy;
+float2 w=float2(E.gn(float3(p*.27,t*.02)),E.gn(float3(p*.27+31,t*.02)))*1.5+float2(E.gn(float3(p*1.5,3)),E.gn(float3(p*1.5+17,3)))*.2+float2(E.gn(float3(p*5.2,5)),E.gn(float3(p*5.2+9,5)))*.055,dr=float2(t*.045,t*.02),dir; const float K=.46;
+float4 v=F.vo((p+w+dr)*K,t*.05,dir); float e=v.x/K,hi=smoothstep(wd*.35,wd*1.5+.05,e); float2 sh=V.xz/max(V.y,.22)*(1-hi)*.17; float2 q=p-sh; v=F.vo((q+w+dr)*K,t*.05,dir); e=v.x/K; float wall=smoothstep(wd*.55,wd*1.2+.03,e);
+float an=v.z*6.2832,cs=cos(an),sn=sin(an); float2x2 R=float2x2(cs,sn,-sn,cs); float2 u=mul(R,(q+dr)*.31)+v.zw*7; float2 ux=mul(R,dx)*.31,uy=mul(R,dy)*.31; float3 ca=Texture2DSampleGrad(CA,S,u,ux,uy).rgb,cn=UnpackNormalMap(Texture2DSampleGrad(CN,S,u,ux,uy)).xyz; float2 cg=mul(float2(cn.x,-cn.y),R);
+float2 d2; float4 fv=F.vo((q+w*1.5+dr)*1.9+v.zw*3,0,d2); float fe=fv.x/1.9,fresh=smoothstep(.42,1.05,v.w*.75+hot*.6),hair=smoothstep(.022+fw,.0,fe)*saturate(.022/(.022+fw*.7))*smoothstep(-.05,.35,E.gn(float3(q*.8,9))+fresh*.3)*smoothstep(1.1,.15,e);
+float2 fl=float2(E.gn(float3(q*.5,t*.05+2)),E.gn(float3(q*.5+13,t*.05+2)))*.8; float a0=frac(t*.09),a1=frac(t*.09+.5); float3 m0=Texture2DSampleGrad(ME,S,q*.27+fl*(a0-.5)*.55,dx*.27,dy*.27).rgb,m1=Texture2DSampleGrad(ME,S,q*.27+.37+fl*(a1-.5)*.55,dx*.27,dy*.27).rgb; float me=dot(lerp(m0,m1,abs(a0*2-1)),float3(.45,.5,.05)); me=smoothstep(.02,.4,me);
+float melt=(1-wall),core=smoothstep(wd*.95,wd*.1,e); float heat=melt*(.3+me*.42+core*.24)+wall*max(max(hair*(.34+fresh*.2),ca.b*fresh*.5*(1-ca.r*.5)),exp(-max(e-wd,0)/.09)*.3*(.6+me*.6)); heat+=shore*.1*(.5+me);
+float2 z=p-Dark.xy; float dc=cos(Dark.z),ds=sin(Dark.z),al=z.x*ds+z.y*dc,si=z.x*dc-z.y*ds,body=smoothstep(1,.35,length(float2(si/max(al*.1+1.7,.5),al/6.4))),wing=smoothstep(1,.4,length(float2(si/6.6,(al-1.2+abs(si)*.28)/1.5)));
+#if LUMEN_CARD_CAPTURE
+GL=float3(4.6,1.05,.12)*(1-Cold);
+#else
+GL=F.col(heat)*(1-max(body,wing)*Dark.w*.93)*(1-Cold)*2.1;
+#endif
+float bev=smoothstep(wd*2.2+.16,wd*.8,e)*wall; ON=normalize(float3(cg.x*1.3-dir.x*bev*-1.1,1,cg.y*1.3-dir.y*bev*-1.1)).xzy; ON=normalize(lerp(ON,float3(0,0,1),melt*.7)); RG=lerp(clamp(ca.g*.45+.42,.4,.95),.5,melt); AO=lerp(1,.55,bev); return lerp(float3(.0105,.0095,.0095)*(.3+ca.r*1.4)*(.6+v.z*.8),float3(.02,.01,.006),melt);""", i, STDO + [('GL', F3)]), STD + [('GL', P.MP_EMISSIVE_COLOR)])
+if not want or 'lavafall_hi' in want:
+    m = new('M_lavafall_hi', **{**nan, 'blend_mode': unreal.BlendMode.BLEND_MASKED}); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'VC': ex(m, 'VertexColor'), 'ME': texo(m, 'T_lava_melt_diff'), 'CA': texo(m, 'T_lava_crust_arm'), **cp(m, 'Cold')}
+    done(m, custom(m, LIB + FIRE + """float t=View.GameTime,u=VC.r-.5,e=abs(u)*2,x=u*VC.g*2,y=P.y; float id=floor(P.x*.13)+floor(P.z*.17)*3; float sway=E.gn(float3(id,y*.32+t*.55,t*.08))*.35; float2 a=float2(y*.07+t*.17,(x+sway*.5)*.55+id*.37),b=float2(y*.13+t*.29,(x+sway)*1.15+id*.71); float l0=dot(E.tx(ME,a),float3(.45,.5,.05)),l1=dot(E.tx(ME,b),float3(.45,.5,.05)); float st=smoothstep(.03,.42,l0)*.6+smoothstep(.03,.42,l1)*.4;
+float3 c0=E.tx(CA,float2(y*.12+t*.21,(x+sway*.5)*.7+id*.2)); float raft=smoothstep(.5,.72,c0.r+E.gn(float3(x*1.6,y*.7+t*1.05,id))*.5)*smoothstep(.95,.3,st),way=E.gn(float3(sign(u)*3+id,y*.5+t*1.2,21))+E.gn(float3(sign(u)*5+id,y*1.6+t*3.2,4))*.22; float rag=e+way*.34+(st-.5)*.08;
+float h=lerp(.82,.36,smoothstep(.0,.95,rag))*(.2+st*.85)-raft*.34; 
+#if LUMEN_CARD_CAPTURE
+GL=float3(4.6,1.05,.12)*(1-Cold); OP=1;
+#else
+GL=F.col(max(h,.14))*(1-Cold)*.8; OP=rag<.88?1:0;
+#endif
+float3 sd=normalize(cross(float3(0,1,0),N)); ON=normalize(N+sd*u*1.5+float3(0,(st-.5)*.7,0)).xzy; RG=.45+raft*.35; AO=1; return float3(.03,.018,.014);""", i, STDO + [('GL', F3), ('OP', F1)]), STD + [('GL', P.MP_EMISSIVE_COLOR), ('OP', P.MP_OPACITY_MASK)])
 if not want or 'lavafall' in want: # VC.r: across, VC.g: half its width in metres
     m = new('M_lavafall', **{**nan, 'blend_mode': unreal.BlendMode.BLEND_MASKED}); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'VC': ex(m, 'VertexColor'), **cp(m, 'Cold')}
     done(m, custom(m, LIB + HEAT + """float t=View.GameTime,u=VC.r-.5,e=abs(u)*2; float2 p=float2(u*VC.g*2*1.9,P.y); float n=E.noise(float3(p.x*1.5,p.y*.34+t*.5,t*.05))*1.25,k=E.noise(float3(p.x*4.4,p.y*.8+t*1.15,5))*1.25; float h=smoothstep(-.6,.8,n+k*.55+.12),skin=smoothstep(.08,.5,E.noise(float3(p.x*2.1,p.y*.95+t*.85,11))*1.25+k*.25),way=E.noise(float3(sign(p.x)*3,p.y*.5+t*.42,21))*1.25;
@@ -98,9 +133,14 @@ thing('black', 'c=0; r=1; n=N;\n')
 for name, fire in (('steam', 0), ('fire', 1)): # a strip that shows its broad side, u along it, v across; L length, Wd half width in metres. The mesh is as wide as the widest end
     if want and name not in want: continue
     m = new('M_plume_' + name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, two_sided=True); i = {'UV': ex(m, 'TextureCoordinate'), 'SD': ex(m, 'SceneDepth'), 'PD': ex(m, 'PixelDepth'), 'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), **sp(m, K=0, Seed=0, L=6, Wd=1)}
-    w = 1.5 if fire else 1.75
-    done(m, custom(m, LIB + f"""float y=UV.x,x=(UV.y*2-1)*{w}/(1+y*{w - 1}); float t=View.GameTime*{1 if fire else .62}+Seed; float2 q=float2(x*Wd,y*L); float n1=E.noise(float3(q.x*.9,q.y*.42-t*{3.6 if fire else 2.6},t*.5+Seed))*1.25,n2=E.noise(float3(q.x*2.6,q.y*1.1-t*{6 if fire else 4.2},t+Seed))*1.25,e=abs(x)+n1*.28+n2*.16; float body=smoothstep(1,.12,e)*smoothstep(1,.55,y+n1*.22)*smoothstep(0,.05,y),so=saturate((SD-PD)/{140 if fire else 180})*saturate((PD-40)/160);
-""" + ("float h=body*(n2*.45+.75)*K*so; OP=saturate(h*.3); return lerp(float3(1.9,.34,.04),float3(6.4,2.9,.75),smoothstep(.35,.95,h))*h*2.6;" if fire else "float h=saturate(body*(n2*.4+.62)*K*so*.56); OP=h; return lerp(float3(.62,.4,.3),float3(.44,.47,.53),smoothstep(0,.5,y))*h*.22;"), i, [('OP', F1)]), [('return', P.MP_EMISSIVE_COLOR), ('OP', P.MP_OPACITY)])
+    i['Sh'] = texo(m, 'T_fire_sheet' if fire else 'T_smoke_thick'); w = 2.2; N_ = 18 if fire else 16 # puffs that leave the mouth one after another, grow, turn and fade; each one of the sixteen pictures of the sheet
+    done(m, custom(m, LIB + f"""float2 q=float2((UV.y*2-1)*{w}*Wd,UV.x*L); float so=saturate((SD-PD)/{90 if fire else 160})*saturate((PD-40)/160), tm=View.GameTime*{1.9 if fire else .62}+Seed*3.17; float2 gx=DDX(q),gy=DDY(q); float3 col=0; float al=0;
+for(int i=0;i<{N_};i++){{ float u=tm+i/{N_}.0, ph=frac(u), id=floor(u)*{N_}+i; float3 h=float3(E.h1(float3(id,3.1,Seed)),E.h1(float3(id,7.7,Seed)),E.h1(float3(id,1.3,Seed+5))); float R=Wd*lerp({'.30,1.25,pow(ph,.75)' if fire else '.55,1.45,pow(ph,.7)'})*(.8+h.z*.4); float2 c=float2((h.x-.5)*R*{'.7' if fire else '.9'},ph*L*.95);
+ float2 p=(q-c)/(R*1.5); if(dot(p,p)>1) continue; float an=h.y*6.283+(h.x-.5)*ph*{'5' if fire else '2.4'},sn,cs; sincos(an,sn,cs); float f=.5/4/(R*1.5); float2 v=float2(p.x*cs-p.y*sn,p.x*sn+p.y*cs); float cl=floor(h.x*15.99); float2 g=(float2(fmod(cl,4),floor(cl/4))+clamp(v*.5+.5,.01,.99))/4; float3 s=Texture2DSampleGrad(Sh,E.S(),g,float2(gx.x*cs-gx.y*sn,gx.x*sn+gx.y*cs)*f,float2(gy.x*cs-gy.y*sn,gy.x*sn+gy.y*cs)*f).rgb; float fd=smoothstep(0,.05,ph)*smoothstep(1,{'.55' if fire else '.35'},ph);
+""" + ("""float lu=max(s.r,.0); s=max(s-(1-fd)*.35,0)*fd; float a=saturate(lu*1.6)*fd*.55; col=col*(1-a*.9)+s*lerp(float3(2.6,2.2,2.0),float3(2.4,1.7,1.4),ph); al=al*(1-a)+a; }
+float y=UV.x,x=abs(UV.y*2-1)*2.2/lerp(.25,1.1,y); float co=smoothstep(1,.1,x+E.gn(float3(q.x*2.2,q.y*1.3-tm*4,tm))*.5)*smoothstep(1,.35,y)*smoothstep(0,.03,y); col+=co*lerp(float3(1.5,.55,.1),float3(.35,.07,.01),y); OP=saturate(al*K*so); return col*K*so;""" if fire else
+"""float lu=dot(s,.333), a=saturate(lu*4.5-.03)*fd*.62; col=col*(1-a)+lerp(float3(1.25,.62,.36),float3(.62,.66,.74),smoothstep(0,.4,ph))*(.1+lu*1.5)*.34*a; al=al*(1-a)+a; }
+OP=saturate(al*K*so); return col*K*so;"""), i, [('OP', F1)]), [('return', P.MP_EMISSIVE_COLOR), ('OP', P.MP_OPACITY)])
 if not want or 'scorch' in want: # a black line on the floor, where the flame goes
     m = new('M_scorch', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT); i = {'UV': ex(m, 'TextureCoordinate'), 'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS')}
     done(m, custom(m, LIB + 'float2 e=abs(UV-.5)*2; float q=E.noise(P*3)*.35+E.noise(P*9)*.2; OP=.72*smoothstep(1,.45,e.y+q)*smoothstep(1,.86,e.x+q*.3); return float3(.006,.005,.005);', i, [('OP', F1)]), [('return', P.MP_BASE_COLOR), ('OP', P.MP_OPACITY)])
@@ -119,24 +159,50 @@ def mps():
 def cs(m, *names): return {n: ex(m, 'CollectionParameter', collection=mps(), parameter_name=n) for n in names}
 lin = lambda h: tuple(round(((v / 12.92) if v <= .04045 else ((v + .055) / 1.055) ** 2.4), 4) for v in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
 PAL = [lin(c) for c in '#7fb0c2 #f3f4f0 #cbbfab #d9cbb0 #d8a23f #b98c5e #ef7430 #8f999f #33566a #c9695a #e2b63c #ece3d4 #3f7f8f #a9b0b1 #6d4c4f #5d8f83 #4f7a70 #12304a #8a3a33 #37b4c6 #b98b3e #5f8c4c #2e9aa8 #6e5440'.split()]
-SHIP = [(0, .22, .5), (0, .3, .4), (1, .5, .3), (2, .9, .45), (3, .5, .5), (0, .35, .5), (0, .3, .3), (0, .2, .1), (2, 1.2, .4), (0, .25, .25), (0, .2, .1), (0, .2, .1), (4, .4, .5)]; SHSET = ['plaster', 'bark', 'moss', 'pave', 'strata']
+SHIP = [(0, .4), (0, .4), (2, .42), (3, .9), (4, .42), (1, .5), (0, .5), (0, .2), (3, 1.4), (0, .4), (0, .2), (0, .2), (5, .4)]; SHSET = ['wallpaint', 'peel', 'deck', 'carpet', 'marble', 'strata']
 # p: metres of the ship; N; Y0: height in the world; id, pal, part (0..1), ao
-SHIPC = '''static const float3 SK[13]={''' + ','.join(f'float3({a},{b},{c})' for a, b, c in SHIP) + '''}; static const float3 PA[24]={''' + ','.join('float3(%s,%s,%s)' % c for c in PAL) + '''};
-int id=clamp(int(VC.r*12.75+.5),0,12),pal=clamp(int(Al*31.875+.5),0,23); float part=VC.b,ao0=VC.g; float3 K_=SK[id],C_=PA[pal]; int L_=int(K_.x+.5); float3 aN=abs(N); bool bY=aN.y>.6,bX=aN.x>aN.z; float3 q3=p*K_.y; float2 uu=bY?q3.xz:bX?q3.zy:q3.xy,dx_=ddx(uu),dy_=ddy(uu); float3 d,tn; SamplerState S_=E.S();
-''' + ''.join(f'[branch] if(L_=={i}){{ d=Texture2DSampleGrad(T{i}D,S_,uu,dx_,dy_).rgb; tn=UnpackNormalMap(Texture2DSampleGrad(T{i}N,S_,uu,dx_,dy_)).xyz; }}\n' for i in range(5)) + '''float2 t2=tn.xy*(id==1||id==0?.28:.6); float3 nn=normalize(N+(bY?float3(t2.x,0,t2.y):bX?float3(0,t2.y,t2.x):float3(t2.x,t2.y,0)));
+SHIPC = '''static const float2 SK[13]={''' + ','.join(f'float2({a},{b})' for a, b in SHIP) + '''}; static const float3 PA[24]={''' + ','.join('float3(%s,%s,%s)' % c for c in PAL) + '''};
+int id=clamp(int(VC.r*12.75+.5),0,12),pal=clamp(int(Al*31.875+.5),0,23); if(N.y<-.5&&id>1&&id<5) id=9; /* under a deck it is painted */ float part=VC.b,ao0=VC.g; float2 K_=SK[id]; float3 C_=PA[pal]; int L_=int(K_.x+.5); float3 aN=abs(N); bool bY=aN.y>.6,bX=aN.x>aN.z; float3 q3=p*K_.y; float2 uu=bY?q3.xz:bX?q3.zy:q3.xy,dx_=DDX(uu),dy_=DDY(uu); float3 d=.5,tn=float3(0,0,1),pd,pn; SamplerState S_=E.S(); uu.y=bY?uu.y:-uu.y; dx_.y=bY?dx_.y:-dx_.y; dy_.y=bY?dy_.y:-dy_.y;
+''' + ''.join(f'[branch] if(L_=={i}){{ d=Texture2DSampleGrad(T{i}D,S_,uu,dx_,dy_).rgb; tn=UnpackNormalMap(Texture2DSampleGrad(T{i}N,S_,uu,dx_,dy_)).xyz; }}\n' for i in range(6)) + '''float kp=.37/K_.y; pd=Texture2DSampleGrad(T1D,S_,uu*kp,dx_*kp,dy_*kp).rgb; pn=UnpackNormalMap(Texture2DSampleGrad(T1N,S_,uu*kp,dx_*kp,dy_*kp)).xyz;
 #define IS(k) (id==k?1.0:0.0)
-float lum=dot(d,float3(.3,.5,.2)),n1=E.noise(p*.23)*1.25,n2=E.noise(p*float3(1.7,.35,1.7))*1.25,n3=E.noise(p*4.3)*1.25,n5=E.noise(p*11)*1.25,up=N.y,wall=smoothstep(.75,.3,abs(up)),flo=smoothstep(.6,.9,up),rel=K_.z*max(flo,1-IS(4)); c=C_*lerp(1,min(lum*2.6+.35,1.6),rel)*.62;
-float teak=IS(2),cloth=IS(3)+IS(8),glass=IS(7),gold=IS(6),steel=IS(0)+IS(5),board=frac(p.z*7.2),bi=floor(p.z*7.2),en=frac(p.x*.36+frac(bi*.618)); float seam=max(smoothstep(.07,.02,board),smoothstep(.012,.004,en))*teak*flo; c*=(1-seam*.65)*(frac(bi*.754+floor(p.x*.36)*.37)*.34*teak+1-teak*.2);
-float weld=max(smoothstep(.018,.006,abs(frac(p.x/6)-.5)),smoothstep(.03,.01,abs(frac(p.y/2.9)-.5)))*IS(0)*wall,tile=max(smoothstep(.024,.01,abs(frac(p.x*.8)-.5)),smoothstep(.024,.01,abs(frac(p.z*.8)-.5)))*IS(4)*flo; c*=1-max(weld*.3,tile*.45);
-float wet=smoothstep(.02,.42,n1+n3*.12)*flo*(1-cloth),rust=smoothstep(.12,.5,n2+n1*.55+weld*.16)*(wall*.6+.25)*(steel*.75+.2)*(1-max(glass,gold)*.75);
-c=lerp(c,lerp(float3(.13,.045,.016),float3(.26,.1,.035),n3*.5+.5),rust*.86); c=lerp(c,float3(.035,.05,.032),smoothstep(8,-4,Y0+n1*5)*smoothstep(-.1,.75,n2+n3*.35+n5*.25)*.5); c=lerp(c,c*float3(.42,.44,.42),smoothstep(-.35,.55,n1*.7+n3*.3+flo*.12)); c=lerp(c,float3(.42,.44,.43),smoothstep(.35,.95,n3*.35+n1*.55+n5*.3)*.2*(1-cloth*.7)); c*=lerp(.55,1,smoothstep(0,.5,ao0+.25))*(1-wet*.38);
-c=lerp(c,float3(.012,.02,.026),glass); if(id==11) c=float3(.01,.03,.036); c=max(c,0); n=normalize(lerp(nn,N,max(glass,max(wet*.85,max((1-rel)*.75,teak*.7))))); me=(gold*.85+IS(5)*.25)*(1-rust); r=lerp(lerp(.56,.86,1-lum),.12,max(glass,wet*.85))-gold*.28+rust*.25+cloth*.3; ao=lerp(.6,1,ao0);
+float up=N.y,wall=smoothstep(.75,.3,abs(up)),flo=smoothstep(.6,.9,up),lum=dot(d,float3(.3,.5,.2)),n1=E.gn(p*.23),n2=E.gn(p*float3(.9,.2,.9)+7),n3=E.gn(p*2.1);
+float teak=IS(2),cloth=IS(3)+IS(8),glass=IS(7),gold=IS(6),steel=IS(0)+IS(5),fine=IS(1)+IS(9); static const float AV[6]={.37,.07,.06,.05,.36,.2}; float rel=L_==1?.35:L_==3?.8:1; c=C_*.6*lerp(1,clamp(lum/AV[L_],.3,1.9),rel); if(id==2) c=lerp(d*1.15,c,.35); if(id==4) c=lerp(c,d*.8,.45);
+float bare=smoothstep(.012,.07,pd.r-pd.b),amt=smoothstep(.05,.6,n1*.8+n2*.7+(1-ao0)*.5-IS(0)*.28-fine*.3)*(steel+fine*.8+gold*.25)*(1-glass); float peel=bare*amt; float3 rusty=pd*float3(1.35,1.15,1); // paint gone, rust under it
+float hs=frac((p.y+7.2)/3.6)*3.6,wood=step(hs,.96)*step(7,p.y)*step(p.y,21)*IS(1)*wall,rail=step(.9,hs)*wood; float along=bX?p.z:p.x,pu=frac(along/.9),pan=max(smoothstep(.045,.03,abs(pu-.5)*-1+.5),0),pf=max(abs(pu-.5)*.9,abs(hs-.46)*1.12); float gr=smoothstep(.36,.35,pf)*smoothstep(.33,.34,pf); // wainscot of a grand hotel
+[branch] if(wood>.5){ float2 wu=float2(hs*.42,along*.42)+floor(along/.9)*.37; float3 wd=Texture2DSampleGrad(T2D,S_,wu.yx*float2(1,.35),dx_,dy_).rgb; c=lerp(wd*float3(.55,.5,.5),float3(.1,.035,.02),.35)*(1-gr*.6)*(1-pan*.5); c=lerp(c,float3(.45,.29,.1),rail); tn=lerp(tn,float3(0,0,1),.7); gold=max(gold,rail); peel*=.25; }
+float joint=IS(1)*wall*(1-wood)*smoothstep(.008,.003,abs(frac(along/1.8)-.5)*1.8),weld=max(smoothstep(.018,.006,abs(frac(p.x/6)-.5)*6),smoothstep(.02,.008,abs(frac(p.y/2.9)-.5)*2.9))*IS(0)*wall; c*=1-max(joint*.55,weld*.35);
+c=lerp(c,rusty,peel); float streak=smoothstep(.1,.7,E.gn(float3(p.x*2.3,p.y*.16,p.z*2.3))+n2*.4)*wall*(1-glass)*(1-wood*.6); c=lerp(c,c*float3(.5,.4,.3),streak*(steel*.8+fine*.45)*.8); c*=lerp(1,.6,smoothstep(-.1,.6,n1+n3*.3)*(1-glass)*(flo*.6+.4)); c=lerp(c,float3(.035,.05,.032),smoothstep(8,-4,Y0+n1*5)*smoothstep(0,.7,n2+n3*.4)*.5);
+float wet=smoothstep(.12,.4,n1+n3*.1)*flo*(1-cloth); c*=lerp(.5,1,smoothstep(0,.5,ao0+.25))*(1-wet*.38); c=lerp(c,float3(.012,.02,.026),glass); if(id==11) c=float3(.01,.03,.036); c=max(c,0);
+float2 t2=lerp(tn.xy*(id==0||fine>0?.8:id==3?1.3:1),pn.xy*1.2,peel); t2.y+=(joint+weld)*.0; float3 nn=normalize(N+(bY?float3(t2.x,0,t2.y):bX?float3(0,t2.y,t2.x):float3(t2.x,t2.y,0))); n=normalize(lerp(nn,N,max(glass,wet*.85)));
+me=(gold*.85+IS(5)*.25)*(1-peel); r=lerp(.52,.8,1-saturate(lum/AV[L_]*.6)); r=lerp(r,.42,wood); r=lerp(r,.88,max(peel,cloth)); r=lerp(r,.34,gold*(1-peel)); r=lerp(r,.1,max(glass,wet*.85)); ao=lerp(.6,1,ao0);
+'''
+# windows: frame and bars, behind them a room with a picture of its far wall and drawn curtains, or, seen from within, the night over the sea
+PANE = '''if(id==7){ float3 C0=Cam.xzy/100-float3(2400,0,0),v=normalize(p-C0); float az=abs(p.z),s=p.z<0?-1:1,bar=0,fr=0,dirt=saturate(bare*smoothstep(0,.6,n1+n2*.5)*.7+smoothstep(.2,.8,n3*.5+n1)*.25); int ty=0; float W=2.2,X0=0,y0=0,H=3,g0=0,g1=2.6,gw=1.1,hx=2,hy=1,seed=0; float3 far=0; float along=aN.z>.6?p.x:aN.x>.6?p.z:atan2(p.z-s*1.7,p.x-21.7)*1.3;
+ if(aN.z>.6&&az<9){ ty=1; W=3; X0=-115.5; y0=10.8+3.6*floor((p.y-10.8)/3.6); H=3.5; g0=.35; g1=2.55; gw=1.4; hx=2; hy=1; }
+ else if(aN.z>.6&&az>18.8&&az<19.35&&p.y<21){ ty=2; W=6; X0=-123; y0=14.4; H=6.9; bool lo=p.y<17.6; g0=lo?.8:4.2; g1=lo?2.6:6.1; gw=2.6; hx=4; hy=1; }
+ else if(aN.z>.6&&az>23&&p.y<14){ ty=3; W=12; X0=-111; y0=3.4; H=10.5; g0=1.5; g1=10.3; gw=5.8; hx=8; hy=6; }
+ else if(aN.z>.6&&p.y>21.5&&az<23){ ty=4; W=3; X0=-127.5; y0=21.6+3*floor((p.y-21.6)/3); H=2.75; g0=.02; g1=2.3; gw=1.3; hx=2; hy=1; }
+ else if(aN.z>.6&&p.y>21.5) ty=5;
+ float cu=(along-X0)/W+.5,ci=floor(cu),u=(cu-ci-.5)*W,y=p.y-y0; seed=E.h1(float3(ci,y0*3,s*7+ty)); float sd2=frac(seed*17.3),sd3=frac(seed*41.7);
+ if(ty>0&&ty<5){ float ex=gw-abs(u),ey=min(y-g0,g1-y); fr=smoothstep(.075,.065,min(ex,ey)); float bx=abs(frac((u+gw)/(2*gw)*hx+.5)-.5)*2*gw/hx,by=abs(frac((y-g0)/(g1-g0)*hy+.5)-.5)*(g1-g0)/hy; bar=max(fr,max(hx>1?smoothstep(.03,.022,bx):0,hy>1?smoothstep(.03,.022,by):0)); if(ty==1) bar=max(bar,smoothstep(.03,.022,abs(y-2.0))); }
+ else if(ty==0){ float fu=abs(frac(along/2.2)-.5)*2.2; bar=smoothstep(.04,.03,fu); }
+ float inside=(ty==1)?0:(abs(C0.z)<az&&aN.z>.6)?1:0; float day=Dawn;
+ if(ty==5){ c=lerp(float3(.1,.15,.16),float3(.3,.32,.3),dirt); r=.16; GL=0; }
+ else { float3 sky=lerp(float3(.028,.046,.085),float3(.075,.1,.145),smoothstep(.45,0,abs(v.y)))*(1+E.gn(v*float3(5,14,5))*.5),sea=lerp(float3(.03,.05,.09),float3(.004,.011,.03),smoothstep(0,-.25,v.y))*(1+E.gn(float3(p.x*.4,v.y*60,3))*.3); far=lerp(sea,sky,smoothstep(-.004,.004,v.y))*2.2; far=lerp(far,far*float3(4,3,2.4),day);
+  if(inside<.5&&ty>0&&ty!=3){ float D=ty==1?2.6:ty==4?3.6:4.5; float3 e=float3(u,y,0),dd=float3(v.x,v.y,max(abs(v.z),.02)); float tz=D/dd.z,tx=((dd.x>0?W*.5:-W*.5)-e.x)/(abs(dd.x)<1e-4?1e-4:dd.x),tyy=((dd.y>0?H:0)-e.y)/(abs(dd.y)<1e-4?1e-4:dd.y),tt=min(tz,min(tx,tyy)); float3 h=e+dd*tt; float2 cell=float2(step(.5,sd2),step(.5,sd3)),ru; float k=1; float vv=1-saturate(h.y/H);
+   if(tt==tz) ru=float2(h.x/W+.5,vv); else if(tt==tx){ ru=float2(dd.x>0?.95-.4*(h.z/D):.05+.4*(h.z/D),vv); k=.55; } else { ru=float2(h.x/W+.5,dd.y>0?.02+.05*(h.z/D):.98-.05*(h.z/D)); k=.55; }
+   if(ty==2) cell=float2(sd2>.5,1); if(ty==4) cell=float2(sd2>.5,0); ru=(clamp(ru,.015,.985)+cell)*.5; float3 rm=ty==1?Texture2DSampleLevel(Shops,S_,ru,1).rgb:Texture2DSampleLevel(Rooms,S_,ru,1).rgb; float lit=ty==1?(seed<.72?1:.12):ty==2?(seed<.6?1:.1):(seed<.3?1:.05); far=rm*k*lit*lerp(1,.65,h.z/D)*1.5*lerp(.35,1,step(1.5,Power+1))*lerp(1,Flick,step(.93,seed));
+   if(ty==4){ float cov=sd3*1.15,ed=(gw-abs(u))/gw; float cur=step(ed,cov); float fold=sin(u*34+seed*9)*.5+.5; far=lerp(far,lerp(float3(.09,.06,.045),float3(.3,.22,.15),fold)*(lit*.5+.06),cur); } }
+  else if(ty==0) far=float3(.02,.032,.045);
+  GL=far*(1-dirt*.8)*(1-bar); c=lerp(c,float3(.12,.11,.095),dirt); r=lerp(.05,.5,dirt); }
+ c=lerp(c,lerp(float3(.5,.48,.44),rusty,peel*.0+saturate(bare*smoothstep(-.1,.5,n1))),bar); r=lerp(r,.45,bar); me=bar*.2; n=N; }
 '''
 def shipin(m): return {**{f'T{i}{q[0].upper()}': texo(m, f'T_{s}_{q}') for i, s in enumerate(SHSET) for q in ('diff', 'nor')}}
 if not want or 'cruise' in want:
-    m = new('M_cruise', **{**nan, 'two_sided': True}); vc = ex(m, 'VertexColor'); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'VC': vc, 'Al': (vc, 'A'), **shipin(m), **cs(m, 'Power', 'Flick')}
+    m = new('M_cruise', **{**nan, 'two_sided': True}); vc = ex(m, 'VertexColor'); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'VC': vc, 'Al': (vc, 'A'), **shipin(m), **cs(m, 'Power', 'Flick', 'Dawn'), 'Cam': ex(m, 'CameraPositionWS'), 'Shops': texo(m, 'T_ship_shops'), 'Rooms': texo(m, 'T_ship_rooms')}
     done(m, custom(m, LIB + 'float3 p=P-float3(2400,0,0); float Y0=P.y,r,ao,me; float3 c,n;\n' + SHIPC + '''GL=0; if(id==10){ float zone=p.y>21?3:(p.x<15||(p.x>61&&p.x<99&&p.y>6.5))?1:2,on=step(zone,Power+.5),alive=step(part,.56),bad=step(part,.1),red=step(.9,part); GL=smoothstep(.2,-.4,up)*lerp(float3(2.4,.22,.1)*red,float3(4.6,3.5,2.3)*alive*lerp(1,Flick,bad),on)*3; }
-{ float zn=p.y>21?3:(p.x<15||(p.x>61&&p.x<99&&p.y>6.5))?1:2; GL+=c*ao*lerp(float3(.075,.05,.06),float3(.085,.072,.06),step(zn,Power+.5))*(.7+.3*up)*smoothstep(42.4,41,p.y); } /* what the eye finds in the dark */
+
+''' + PANE + '''{ float zn=p.y>21?3:(p.x<15||(p.x>61&&p.x<99&&p.y>6.5))?1:2; GL+=(id==7?0:1)*c*ao*lerp(float3(.075,.05,.06),float3(.085,.072,.06),step(zn,Power+.5))*(.7+.3*up)*smoothstep(42.4,41,p.y); } /* what the eye finds in the dark */
 ON=n.xzy; RG=clamp(r,.06,1); AO=ao; ME=me; return c;''', i, STDO + [('ME', F1), ('GL', F3)]), STD + [('ME', P.MP_METALLIC), ('GL', P.MP_EMISSIVE_COLOR)])
 thing('cruise_loose', 'float3 p=P; float Y0=12;\n' + SHIPC, par=lambda m, i: {'Al': (i['VC'], 'A'), **shipin(m)})
 thing('shutter', 'float a=E.noise(P*float3(1.4,.5,1.4))*1.25,b=E.noise(P*5)*1.25,k=smoothstep(.05,.5,a+b*.25),h=step(.5,frac((P.x+P.y+P.z)*1.6)),lo=step(P.y,.42)*step(.1,P.y); c=lerp(lerp(float3(.22,.235,.24),lerp(.03,float3(.5,.33,.05),h),lo),float3(.17,.065,.025),k*.75); me=.3; r=k*.3+.5;\n')

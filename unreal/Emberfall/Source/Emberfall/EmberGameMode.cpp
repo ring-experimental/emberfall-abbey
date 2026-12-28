@@ -39,6 +39,7 @@
 #include "UObject/UObjectIterator.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/DecalComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Camera/CameraTypes.h"
 
@@ -207,9 +208,15 @@ void AEmGameMode::BossTick(float Dt)
 
 void AEmGameMode::Tick(float Dt)
 {
-	Super::Tick(Dt); if (!Player) return; const float Raw = FMath::Min(.1f, float(FApp::GetDeltaTime())); const double Now = FPlatformTime::Seconds(); static const bool bScript = FString(FCommandLine::Get()).Contains(TEXT("-EmScript=")); if (bScript) Script(Raw); Devices(Raw); ToastT += Scr == EScr::Play ? 0 : Raw;
+	Super::Tick(Dt);
+	{	// the light of the sky is a picture taken of it once, at the start: on a computer that sees the game for the first time the sky is not painted yet then, and all shade stays black. So it is taken again, but only under the open sky of the abbey: the stages are lit by that picture too. (-EmDarkSky: such a start)
+		static const float At[] = { 1, 2.5f, 5, 10, 20, 40 }; const float T = GetWorld()->GetRealTimeSeconds(); static const bool bDark = FParse::Param(FCommandLine::Get(), TEXT("EmDarkSky"));
+		if (bDark && T < 3) for (TObjectIterator<UStaticMeshComponent> It; It; ++It) if (It->GetWorld() == GetWorld() && It->GetStaticMesh() && It->GetStaticMesh()->GetName() == TEXT("SM_SkySphere")) It->SetVisibility(T > .8f);
+		if (SkyN < UE_ARRAY_COUNT(At) && T > At[SkyN] && !Deep) { SkyN++; for (TObjectIterator<USkyLightComponent> It; It; ++It) if (It->GetWorld() == GetWorld() && It->IsRegistered()) It->RecaptureSky(); }
+	}
+	if (!Player) return; const float Raw = FMath::Min(.1f, float(FApp::GetDeltaTime())); const double Now = FPlatformTime::Seconds(); static const bool bScript = FString(FCommandLine::Get()).Contains(TEXT("-EmScript=")); if (bScript) Script(Raw); Devices(Raw); { const float D = FApp::GetDeltaTime(); if (D > 0) Fps += (1 / D - Fps) * FMath::Min(1.f, D * 3); GpuMs += (FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) - GpuMs) * FMath::Min(1.f, D * 1.5f); } ToastT += Scr == EScr::Play ? 0 : Raw;
 	if (Scr == EScr::Title) { TitleT += Raw; static const float V[] = { .25f, .3f, .05f, 0, 0, 0, 0, 0, .7f }; Mix(V, Raw); if (FMath::FRand() < Raw * 26) { const FVector P = Player->CamPos + FVector(-FMath::FRandRange(250.f, 1300.f), FMath::FRandRange(-700.f, 700.f), FMath::FRandRange(-190.f, 60.f)); Embers(P, 1, .5f, .7f, FLinearColor(3, .8f, .12f)); } MenuTick(Raw); return; } if (Scr == EScr::Pause) { MenuTick(Raw); return; } const bool bWasPlay = Scr == EScr::Play; if (Scr == EScr::Film) FilmTick(Raw); if (Scr == EScr::Panel) MenuTick(Raw); if (Scr == EScr::Play && Items.Num()) Items.Reset();
-	if (Scr == EScr::Play && bWasPlay && !Player->bBot) if (auto* Pc = Cast<APlayerController>(Player->GetController())) if (Pc->WasInputKeyJustPressed(EKeys::Escape) || Pc->WasInputKeyJustPressed(EKeys::Tab) || Pc->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)) { Pause(); if (Scr == EScr::Pause) return; }
+	if (Scr == EScr::Play && bWasPlay && !Player->bBot) if (auto* Pc = Cast<APlayerController>(Player->GetController())) if (Pc->WasInputKeyJustPressed(EKeys::M) || Pc->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)) { Pause(); if (Scr == EScr::Pause) { OpenPanel(EPage::Map); bMapOnly = true; return; } } else if (Pc->WasInputKeyJustPressed(EKeys::Escape) || Pc->WasInputKeyJustPressed(EKeys::Tab) || Pc->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)) { Pause(); if (Scr == EScr::Pause) return; }
 	RunT += Raw; UGameplayStatics::SetGlobalTimeDilation(this, Now < StopTill ? .02f : Now < SlowTill ? SlowK : 1);
 	BossTick(Dt); RpgTick(Dt); AtkGap = FMath::Max(0.f, AtkGap - Dt); HurtFlash = FMath::Max(0.f, HurtFlash - Raw * 1.6f); AreaT += Raw; ToastT += Raw; ReadT += Raw; BannerT += Raw; if (Ready && Ready()) { Ready = nullptr; } if (Ready) { Fade = 1; Player->Vel = FVector::ZeroVector; } if (DeadT < 0 && !Curtain && !Ready && Scr != EScr::Panel && Scr != EScr::Film && Fade > 0 && RunT > 1) Fade = FMath::Max(0.f, Fade - Raw * .8f); for (auto& N : Numbers) N.Age += Raw; Numbers.RemoveAll([](const FEmNumber& N) { return N.Age > 1.1f; });
 	if (DeadT >= 0) { DeadT += Raw; if (DeadT > 4.6f) Fade = FMath::Min(1.f, Fade + Raw * 1.6f); if (DeadT > 5.6f) { DeadT = -1; GoTo(LastFire); SpawnAll(); const FVector A = BesideFire(); Player->Place(A, 0); Player->Respawn(); BotWay.Reset(); Area.Reset(); } }
@@ -234,7 +241,7 @@ void AEmGameMode::Tick(float Dt)
 // the way teaches: one line at a time, only while it is needed, never again once done
 void AEmGameMode::Guide(float Dt)
 {
-	LessonT -= Dt; LessonGap -= Dt; auto* P = Player.Get(); if (!P->Alive() || !bPlay) return; if (LessonT > 0) { if (P->Did.Contains(LessonId)) { LessonT = FMath::Min(LessonT, .4f); LessonGap = 1; } return; } if (Near.Do || AreaT < 4 || BannerT < 4 || ReadT < 9) return;
+	LessonT -= Dt; LessonGap -= Dt; if (!Opt.bHint) { LessonT = 0; return; } auto* P = Player.Get(); if (!P->Alive() || !bPlay) return; if (LessonT > 0) { if (P->Did.Contains(LessonId)) { LessonT = FMath::Min(LessonT, .4f); LessonGap = 1; } return; } if (Near.Do || AreaT < 4 || BannerT < 4 || ReadT < 9) return;
 	AEmFoe* F = nullptr; AEmFoe* Bk = nullptr; float Fd = 99, Bd = 13; for (auto* E : Foes) { if (!E->Alive()) continue; const float D = E->Flat(P); if (!E->Unaware() && D < Fd) { F = E; Fd = D; } if (E->Unaware() && D < Bd && (E->State == EEm::Sleep || FMath::Abs(E->AngleTo(P->GetActorLocation())) > 1.6f)) { Bk = E; Bd = D; } }
 	auto K = [&](const TCHAR* A, const TCHAR* B) { return P->PadOr(A, B); }; struct FL { FName Id; bool bWhen; float Wait; int32 Max; FString T; }; const FL L[] = {
 		{ "flask", P->Did.Contains("move") && P->Flasks > 0 && Fires.ContainsByPredicate([](const FEmFire& Q) { return Q.bLit; }) && P->Hp < P->MaxHp * .5f, 1.5f, 4, K(TEXT("[R]"), TEXT("[X]")) + TEXT("  재의 성배로 상처를 달랜다") },
@@ -252,6 +259,19 @@ void AEmGameMode::Tour(float Dt)
 	static const float Tk = FParse::Param(FCommandLine::Get(), TEXT("EmFast")) ? .22f : 1; static TArray<FString> L; static TWeakObjectPtr<ACameraActor> Cam; auto* C = Cast<APlayerController>(Player->GetController()); if (TourI < 0) { FFileHelper::LoadFileToStringArray(L, *(FPaths::ProjectSavedDir() / TEXT("tour.txt"))); L.RemoveAll([](const FString& S) { return S.TrimStartAndEnd().IsEmpty(); }); Cam = GetWorld()->SpawnActor<ACameraActor>(); Cam->GetCameraComponent()->SetConstraintAspectRatio(false); C->SetViewTarget(Cam.Get()); TourI = 0; TourT = -6; Fade = 0; Player->Hp = Player->MaxHp; bPlay = false; }
 	if (TourI >= L.Num()) { if (TourT > 1) FPlatformMisc::RequestExit(false); TourT += Dt; return; } TArray<FString> V; L[TourI].ParseIntoArrayWS(V); auto F = [&](int32 I) { return V.IsValidIndex(I) ? FCString::Atof(*V[I]) : 0.f; }; Fade = 0; // name x y z (browser metres, y = height above the ground if it starts with +)  yaw (browser)  pitch  fov
 	FVector P = EmAt(F(1), F(2), F(3)); if (V[2].StartsWith(TEXT("+"))) P.Z = Ground(F(1), F(3)).Z + F(2) * 100; Cam->SetActorLocationAndRotation(P, FRotator(F(5), 90 - FMath::RadiansToDegrees(F(4)), 0)); Cam->GetCameraComponent()->SetFieldOfView(V.Num() > 6 ? F(6) : 75); const float Was = TourT; TourT += Dt; FrameSum += Dt; Frames++; if (Was < 2.2f && TourT >= 2.2f && FParse::Param(FCommandLine::Get(), TEXT("EmProfile"))) C->ConsoleCommand(TEXT("ProfileGPU")); if (Was < 2.6f * Tk && TourT >= 2.6f * Tk) { Shot(V[0]); UE_LOG(LogTemp, Display, TEXT("EMBER shot %s: %.1f ms a frame, GPU %.1f ms"), *V[0], FrameSum / Frames * 1000, FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())); } if (TourT > 3 * Tk) { TourT = 0; TourI++; FrameSum = 0; Frames = 0; }
+}
+// the word "plan" of a script: where one can walk, floor by floor, for tools/maps.py (Saved/plan_<place>.bin: x0 z0 step nx nz floors, then for each floor its height and a height or -999 for each spot; the abbey has the earth and what stands on it as two more)
+void AEmGameMode::Plan()
+{
+	auto* N = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()); if (!N) return; TArray<double> Ys; const FName K = Deep ? Deep->Key : FName("abbey"); double X0 = -110, X1 = 135, Z0 = -110, Z1 = 155, St = .5; if (Deep) { for (auto& V : Deep->List(TEXT("FY"))) Ys.Add(V->AsNumber()); St = .2; X0 = Z0 = -46; X1 = Z1 = 46; if (K == "cruise") { X0 = -185; X1 = 160; Z0 = -28; Z1 = 28; St = .25; } } else Ys.Add(0);
+	const int32 Nx = FMath::RoundToInt((X1 - X0) / St), Nz = FMath::RoundToInt((Z1 - Z0) / St); TArray<float> O = { float(X0), float(Z0), float(St), float(Nx), float(Nz), float(Ys.Num()) };
+	for (int32 F = 0; F < Ys.Num(); F++)
+	{
+		const double Hi = Deep ? F ? (Ys[F] + Ys[F - 1]) / 2 : Ys[F] + 4 : 60, Lo = Deep ? F + 1 < Ys.Num() ? (Ys[F] + Ys[F + 1]) / 2 : Ys[F] - 4 : -20; O.Add(Ys[F]); int32 Got = 0;
+		for (int32 J = 0; J < Nz; J++) for (int32 I = 0; I < Nx; I++) { const double X = X0 + (I + .5) * St, Z = Z0 + (J + .5) * St; FNavLocation L; const FVector C = Deep ? Deep->At(X, (Hi + Lo) / 2, Z) : EmAt(X, Ground(X, Z).Z / 100, Z); const bool b = N->ProjectPointToNavigation(C, L, FVector(St * 60, St * 60, Deep ? (Hi - Lo) * 50 : 150)); O.Add(b ? L.Location.Z / 100 : -999); Got += b; } UE_LOG(LogTemp, Display, TEXT("EMBER plan of %s, floor %.1f: %d spots"), *K.ToString(), Ys[F], Got);
+	}
+	if (!Deep) for (int32 Q = 0; Q < 2; Q++) for (int32 J = 0; J < Nz; J++) for (int32 I = 0; I < Nx; I++) { const double X = X0 + (I + .5) * St, Z = Z0 + (J + .5) * St; if (!Q) { O.Add(Ground(X, Z).Z / 100); continue; } FHitResult H; const FVector A = EmAt(X, 90, Z), B = EmAt(X, -20, Z); O.Add(GetWorld()->LineTraceSingleByObjectType(H, A, B, FCollisionObjectQueryParams(ECC_WorldStatic)) ? H.ImpactPoint.Z / 100 : -999); }
+	TArray<uint8> By; By.Append(reinterpret_cast<const uint8*>(O.GetData()), O.Num() * 4); FFileHelper::SaveArrayToFile(By, *(FPaths::ProjectSavedDir() / FString::Printf(TEXT("plan_%s.bin"), *K.ToString())));
 }
 // -EmNav: a plan of each floor in letters, half a metre each, # where one can walk (Saved/nav.txt)
 void AEmGameMode::NavMap()

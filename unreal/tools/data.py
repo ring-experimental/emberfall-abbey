@@ -2,6 +2,10 @@
 import json, os, shutil
 R = os.path.join(os.path.dirname(__file__), '..'); D = R + '/Export/data/'; O = R + '/Emberfall/Content/Emberfall/Data/'
 for f in ('game.json', 'chars.json'): shutil.copy(D + f, O + f)
+# the captain of this edition wears his coat (captain.py) on the guard's bones; no giant any more: his spear passed over one's head and one's sword reached only his knees
+g = json.load(open(O + 'game.json', encoding='utf8')); c = json.load(open(O + 'chars.json', encoding='utf8')); c['captain'] = {**c['guard'], 'height': 1.98}; e = g['ENEMIES']['captain']; [e.pop(k, None) for k in ('tint', 'metal')]; e.update(char='captain', scale=1.34, radius=.5, wscale=1.34, hitSnd='hit_flesh', edge=.3); e['moves'] = [{**m, 'r': [m['r'][0], round(m['r'][1] * .9, 1)] if m['r'][1] < 6 else m['r']} for m in e['moves']]
+for t in ('HOLD', 'LAG'): g[t].update({'captain:' + k.split(':', 1)[1]: v for k, v in list(g[t].items()) if k.startswith('guard:')})
+json.dump(g, open(O + 'game.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); json.dump(c, open(O + 'chars.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from layout_fix import layout; L = layout(D + 'layout.json'); json.dump({'shrines': L['source']['shrines'], 'chests': L['source']['chests']}, open(O + 'places.json', 'w'))
 P = json.load(open(D + 'golem_probe.json')); name = {'idle': 'idle1', 'walk': 'walkF', 'run': 'jogF', 'left': 'walkL', 'right': 'walkR', 'back': 'walkB', 'hit': 'gethit1', 'hit2': 'gethit3', 'guardbreak': 'gethit2', 'death': 'death2', 'death2': 'death3', **{f'attack{i}': f'attack{i}' for i in range(1, 6)}}
 clips = {}
@@ -19,6 +23,7 @@ json.dump({'chars': {'golem': {'height': 1.9, 'clips': clips}}, 'enemies': {'gol
 C = json.load(open(R + '/../public/assets/credits.json', encoding='utf8')); C['sections'] = [
   {'title': '엔진과 도구', 'items': ['Unreal Engine 5.9 · Epic Games', 'glTF Transform · MIT', 'Blender · GPL (제작 도구)']},
   {'title': 'Fab에서 받은 것', 'items': ['Paladin — Polyphoria', 'Stone Golem', 'Ruined Crypt', 'Slash Trail FX — SoftTofu']}] + [s for s in C['sections'] if s['title'] not in ('엔진', '그림')]
+C['sections'].insert(2, {'title': '이 판에 더한 모델과 재질', 'items': ['Seafarer Captain Costume (Pirate Style) · CC BY · Objaverse/Sketchfab', 'Human Skull — egelsky · CC BY · Objaverse/Sketchfab', 'Poly Haven: Rusty Metal 04, Painted Plaster Wall, Wood Floor Deck, Quatrefoil Jacquard, Marble 01, Medieval Blocks 03, Stone Brick Wall 001, Caban, Rough Linen · CC0', '불꽃, 연기, 비늘, 선실과 상점 그림 · Google Gemini', 'ambientCG: Lava 001, Lava 004 · CC0']})
 for s in C['sections']:
     if s['title'] == '글꼴': s['items'] = ['Gowun Batang · SIL Open Font License 1.1']
 json.dump(C, open(O + 'credits.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

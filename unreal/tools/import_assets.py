@@ -28,6 +28,7 @@ if 'tex' in what:
         if n.endswith('_arm') or n == 'T_splat': t.set_editor_property('compression_settings', C.TC_MASKS); t.set_editor_property('srgb', False)
         elif n.endswith('_nor'): t.set_editor_property('compression_settings', C.TC_NORMALMAP); t.set_editor_property('srgb', False); t.set_editor_property('flip_green_channel', True)
         elif n.endswith('_nrm'): t.set_editor_property('compression_settings', C.TC_BC7); t.set_editor_property('srgb', False)
+        t.set_editor_property('never_stream', True) # the grain is laid by the place in the world: the streamer cannot tell its size and leaves 32 pixels of 2048
         unreal.log(f'EMBER tex {n} {t.blueprint_get_size_x()} {t.get_editor_property("compression_settings")}')
     EL.save_directory(G + 'Tex', only_if_is_dirty=True)
 for w in what:

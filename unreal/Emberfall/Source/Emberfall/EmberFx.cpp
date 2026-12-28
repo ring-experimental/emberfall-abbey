@@ -7,7 +7,7 @@
 AEmFx::AEmFx()
 {
 	PrimaryActorTick.bCanEverTick = true; PrimaryActorTick.TickGroup = TG_PostPhysics; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	for (int32 I = 0; I < 3; I++) { auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(*FString::Printf(TEXT("Bits%d"), I)); C->SetupAttachment(RootComponent); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(I == 1); C->NumCustomDataFloats = 4; C->bAffectDistanceFieldLighting = false; C->SetVisibleInRayTracing(false); Ism.Add(C); }
+	for (int32 I = 0; I < 3; I++) { auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(*FString::Printf(TEXT("Bits%d"), I)); C->SetupAttachment(RootComponent); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(I == 1); C->NumCustomDataFloats = 5; C->bAffectDistanceFieldLighting = false; C->SetVisibleInRayTracing(false); Ism.Add(C); }
 }
 void AEmFx::BeginPlay()
 {
@@ -26,6 +26,6 @@ void AEmFx::Tick(float Dt)
 			const float S = B.Size / 100 * (K == 0 ? 1 - Q * Q : Q > .85f ? (1 - Q) / .15f : 1); if (B.bRest) { X.Add(FTransform(FQuat::Identity, B.P, FVector(S * 2, S * 2, S * .15f))); continue; } const float V = B.V.Size(); const FQuat R = V > 1 ? B.V.ToOrientationQuat() : FQuat::Identity; X.Add(FTransform(R, B.P, FVector(S * (1 + V * .01f * B.Len), S, S)));
 		}
 		while (C->GetInstanceCount() < X.Num()) C->AddInstance(FTransform::Identity); if (C->GetInstanceCount() > X.Num()) { TArray<int32> R; for (int32 I = X.Num(); I < C->GetInstanceCount(); I++) R.Add(I); C->RemoveInstances(R); }
-		if (!X.Num()) continue; C->BatchUpdateInstancesTransforms(0, X, true, false, true); for (int32 I = 0; I < L.Num(); I++) { auto& B = L[I]; const float Q = B.Age / B.Life, A = K == 2 ? B.C.A * FMath::Min(1.f, Q * 8) * (1 - Q) : 1 - Q * .5f; C->SetCustomData(I, { B.C.R * (K == 0 ? 1 - Q * .7f : 1), B.C.G * (K == 0 ? 1 - Q : 1), B.C.B * (K == 0 ? 1 - Q : 1), A }, false); } C->MarkRenderInstancesDirty();
+		if (!X.Num()) continue; C->BatchUpdateInstancesTransforms(0, X, true, false, true); for (int32 I = 0; I < L.Num(); I++) { auto& B = L[I]; const float Q = B.Age / B.Life, A = K == 2 ? B.C.A * FMath::Min(1.f, Q * 8) * (1 - Q) : 1 - Q * .5f; C->SetCustomData(I, { B.C.R * (K == 0 ? 1 - Q * .7f : 1), B.C.G * (K == 0 ? 1 - Q : 1), B.C.B * (K == 0 ? 1 - Q : 1), A, B.Seed }, false); } C->MarkRenderInstancesDirty();
 	}
 }

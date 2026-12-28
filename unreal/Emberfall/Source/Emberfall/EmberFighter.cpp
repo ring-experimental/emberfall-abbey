@@ -76,8 +76,8 @@ void AEmFighter::Sweep(TArrayView<AEmFighter* const> L, float Extra, TFunctionRe
 	FVector A, B; Tip(A, B); if (!bSeg) { bSeg = true; PrevA = A; PrevB = B; } const int32 N = FMath::Clamp(FMath::CeilToInt(FVector::Dist(PrevB, B) / 22), 1, 8); const FVector D = B - PrevB;
 	for (AEmFighter* E : L)
 	{
-		if (!E || HitSet.Contains(E) || !E->Alive() || Flat(E) > 9 + E->Radius) continue; TArray<FEmShape> Sh; E->Shapes(Sh); bool bHit = false;
-		for (int32 I = 1; I <= N && !bHit; I++) { const float Q = float(I) / N; for (const auto& S : Sh) { FVector P0, P1; FMath::SegmentDistToSegmentSafe(FMath::Lerp(PrevA, A, Q), FMath::Lerp(PrevB, B, Q), S.A, S.B, P0, P1); if (FVector::DistSquared(P0, P1) > FMath::Square(S.R + Extra * 100)) continue; HitSet.Add(E); E->Part = S.N; bHit = true; FVector Dir(D.X, D.Y, D.Z * .3f); if (Dir.SizeSquared() < 1) Dir = EmDir(Yaw); FVector P = P0; P.X += (P1.X - P.X) * .25f; P.Y += (P1.Y - P.Y) * .25f; Cb(E, P, Dir.GetSafeNormal()); break; } }
+		if (!E || HitSet.Contains(E) || !E->Alive() || Flat(E) > 9 + E->Radius) continue; TArray<FEmShape> Sh; E->Shapes(Sh); bool bHit = false; const double Lift = E->bHuge ? 100 : FMath::Max(Height, E->Height) > 2.3f ? 55 : 0; // between one of a man's size and a giant what passes overhead or underneath still counts
+		for (int32 I = 1; I <= N && !bHit; I++) { const float Q = float(I) / N; for (const auto& S : Sh) { FVector P0, P1; FMath::SegmentDistToSegmentSafe(FMath::Lerp(PrevA, A, Q), FMath::Lerp(PrevB, B, Q), S.A, S.B, P0, P1); FVector Gap = P1 - P0; Gap.Z = FMath::Sign(Gap.Z) * FMath::Max(0., FMath::Abs(Gap.Z) - Lift); if (Gap.SizeSquared() > FMath::Square(S.R + Extra * 100)) continue; HitSet.Add(E); E->Part = S.N; bHit = true; FVector Dir(D.X, D.Y, D.Z * .3f); if (Dir.SizeSquared() < 1) Dir = EmDir(Yaw); FVector P = P0; P.X += (P1.X - P.X) * .25f; P.Y += (P1.Y - P.Y) * .25f; Cb(E, P, Dir.GetSafeNormal()); break; } }
 	}
 	PrevA = A; PrevB = B;
 }
