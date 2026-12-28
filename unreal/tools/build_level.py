@@ -32,7 +32,7 @@ if not EL.does_directory_exist(G + 'Col'):
 for m in meshes(G + 'Col'):
     a = put(m, col=True, label='solid_' + m.get_name(), shadow=False); a.set_actor_hidden_in_game(True); c = a.static_mesh_component; c.set_collision_profile_name('BlockAll'); c.set_editor_property('visible_in_ray_tracing', False); c.set_editor_property('affect_distance_field_lighting', False); c.set_editor_property('affect_dynamic_indirect_lighting', False); c.set_visibility(False)
 # ---- everything that stands around
-ORDER = {'grave': ['Object_2', 'Object_3']}; BACK = {'cliff2': (4, 12, 18, 28, 29), 'crag3': (12, 13)} # these cliffs are fronts only and the path leads past their open backs (tools/holes.py finds them): a body of rock behind each closes it (tools/cores.py)
+ORDER = {'grave': ['Object_2', 'Object_3']} # cliff2, crag and crag3 are fronts only: a body of rock behind each closes it (tools/cores.py), seen from the path as well as from above
 CORE = {}; count = 0; FAR = {'fern': 7000, 'nettle': 6000, 'heath': 5500, 'shrub': 10000}
 for kind, items in L['props'].items():
     M = meshes(G + 'Props/' + kind)
@@ -41,10 +41,10 @@ for kind, items in L['props'].items():
     for n, p in enumerate(items):
         v = p.get('v'); v = v if v is not None else 0; ms = [m for m in M if v in m.get_name()] if isinstance(v, str) else [M[min(v, len(M) - 1)]] if len(M) > 1 else M
         for m in ms: groups.setdefault(m.get_path_name(), []).append(TF(V(*p['loc']), unreal.Quat(*p['rot']).rotator(), V(p['scale'], p['scale'], p['scale'])))
-        if n in BACK.get(kind, ()) or kind in ('cliff2', 'crag', 'crag3') and p['loc'][1] > 8500: CORE.setdefault(kind, []).append(TF(V(*p['loc']), unreal.Quat(*p['rot']).rotator(), V(p['scale'], p['scale'], p['scale'])))
+        if kind in ('cliff2', 'crag', 'crag3'): CORE.setdefault(kind, []).append(TF(V(*p['loc']), unreal.Quat(*p['rot']).rotator(), V(p['scale'], p['scale'], p['scale'])))
     for path, T in groups.items(): EV.make_instances(load(path), T, [], True, FAR.get(kind, 0), f'{kind}_{path.split(".")[-1]}'); count += len(T)
-for kind, T in CORE.items(): EV.make_instances(meshes(G + f'Cores/{kind}_core')[0], T, [mat('core')], True, 0, f'core_{kind}')
-unreal.log(f'EM props {count}')
+for kind, T in CORE.items(): EV.make_instances(meshes(G + f'Cores/{kind}_core')[0], T, [mat('mendrock')], True, 0, f'core_{kind}')
+unreal.log(f'EM props {count}'); exec(open(R + 'tools/backfill_put.py', encoding='utf8').read())
 # ---- grass where the ground is grass
 splat = open(R + 'Export/worldtex/splat.raw', 'rb').read() if os.path.exists(R + 'Export/worldtex/splat.raw') else None
 def weights(x, y): i = min(768, max(0, int((x / 100 + 160) / .5))); j = min(768, max(0, int((y / 100 + 194) / .5))); k = (j * 769 + i) * 3; d, r, s = (c / 255 for c in splat[k:k + 3]); return max(0, 1 - d - r - s), d, r, s

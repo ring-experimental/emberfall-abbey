@@ -36,7 +36,8 @@ def thing(name, code, sets_={}, metal=False, par=None, glow=False):
     for s, t in sets_.items():
         for q in ('diff', 'arm', 'nor'): i[s + q[0].upper()] = texo(m, f'T_{t}_{q}')
     c = custom(m, LIB + 'P=LP.xzy/100; N=normalize(LN.xzy); float3 n=N,c=0; float r=.5,ao=1,me=0; float3 gl=0;\n' + code + ('GL=gl; ' if glow else '') + 'ON=n.xzy; RG=clamp(r,.06,1); AO=ao; ME=me; return c;', i, STDO + [('ME', F1)] + ([('GL', F3)] if glow else [])); t = ex(m, 'Transform', transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD); ML.connect_material_expressions(c, 'ON', t, ''); ML.connect_material_property(t, '', P.MP_NORMAL); done(m, c, [q for q in STD if q[0] != 'ON'] + [('ME', P.MP_METALLIC)] + ([('GL', P.MP_EMISSIVE_COLOR)] if glow else []))
-thing('bronze', 'float q=E.noise(P*1.3)*1.25+E.noise(P*float3(6,1.2,6))*.62,k=smoothstep(-.35,.5,q); c=lerp(float3(.42,.25,.11),float3(.085,.19,.155),k); me=lerp(.95,.35,k); r=lerp(.34,.82,k);\n')
+# bronze that many hands have rubbed: polished enough to show who stands before it, green only in runs and in its hollows
+thing('bronze', 'float q=E.gn(P*1.1)*1.1+E.gn(P*float3(5,.9,5))*.75+E.gn(P*14)*.2,k=smoothstep(.24,.66,q),h=E.gn(P*float3(9,2,9))*.5+.5; c=lerp(lerp(float3(.56,.34,.15),float3(.38,.21,.09),h*.6),float3(.085,.19,.155),k); me=lerp(1,.2,smoothstep(.0,.3,k)); r=lerp(.03+h*h*.06,.8,smoothstep(0,.8,k)); n=normalize(N+float3(E.gn(P*3.1),E.gn(P*3.1+9),E.gn(P*3.1+21))*.006);\n')
 thing('iron', 'float k=smoothstep(-.22,.42,E.gn(P*2.3)+E.gn(P*9)*.55+E.gn(P*31)*.4); c=lerp(float3(.12,.118,.12),float3(.16,.08,.04),k); me=lerp(.8,.15,k); r=lerp(.45,.92,k);\n')
 thing('beam', 'float3 w=E.w3(N),q=P*.9; float3 d=E.tri(SD,q,w),a=E.tri(SA,q,w); c=lerp(d,dot(d,.33),.5)*float3(.62,.52,.44); n=E.triN(SN,q,w,N); r=a.g; ao=a.r;\n', {'S': 'bark'})
 thing('plaster', 'float3 w=E.w3(N),q=P*.3; float3 d=E.tri(SD,q,w); float n0=E.noise(P*2.1)*1.25,v=E.noise(P*1.1+7.3)*1.25,cr=smoothstep(.03,0,abs(E.noise(P*3.4+n0*.5)))*smoothstep(.02,.3,v); c=dot(d,.33)*float3(1.12,1.12,1.14)*(n0*.35+1)*(smoothstep(-.7,.3,v)*.4+.6)*(1-cr*.8); n=E.triN(SN,q,w,N); r=.95;\n', {'S': 'plaster'})
@@ -177,14 +178,15 @@ float2 t2=lerp(tn.xy*(id==0||fine>0?.8:id==3?1.3:1),pn.xy*1.2,peel); t2.y+=(join
 me=(gold*.85+IS(5)*.25)*(1-peel); r=lerp(.52,.8,1-saturate(lum/AV[L_]*.6)); r=lerp(r,.42,wood); r=lerp(r,.88,max(peel,cloth)); r=lerp(r,.34,gold*(1-peel)); r=lerp(r,.1,max(glass,wet*.85)); ao=lerp(.6,1,ao0);
 '''
 # windows: frame and bars, behind them a room with a picture of its far wall and drawn curtains, or, seen from within, the night over the sea
-PANE = '''if(id==7){ float3 C0=Cam.xzy/100-float3(2400,0,0),v=normalize(p-C0); float az=abs(p.z),s=p.z<0?-1:1,bar=0,fr=0,dirt=saturate(bare*smoothstep(0,.6,n1+n2*.5)*.7+smoothstep(.2,.8,n3*.5+n1)*.25); int ty=0; float W=2.2,X0=0,y0=0,H=3,g0=0,g1=2.6,gw=1.1,hx=2,hy=1,seed=0; float3 far=0; float along=aN.z>.6?p.x:aN.x>.6?p.z:atan2(p.z-s*1.7,p.x-21.7)*1.3;
+PANE = '''if(id==7){ float3 C0=Cam.xzy/100-float3(2400,0,0),v=normalize(p-C0); float az=abs(p.z),s=p.z<0?-1:1,bar=0,fr=0,dirt=saturate(bare*smoothstep(0,.6,n1+n2*.5)*.7+smoothstep(.2,.8,n3*.5+n1)*.25); int ty=0; bool lift=az<3.4&&p.x>19.8&&p.x<23.6; /* the two glass shafts of the hall: no rooms behind them */ float W=2.2,X0=0,y0=0,H=3,g0=0,g1=2.6,gw=1.1,hx=2,hy=1,seed=0; float3 far=0; float along=lift?atan2(p.z-s*1.7,p.x-21.7)*1.3:aN.z>.6?p.x:aN.x>.6?p.z:atan2(p.z-s*1.7,p.x-21.7)*1.3;
  if(aN.z>.6&&az<9){ ty=1; W=3; X0=-115.5; y0=10.8+3.6*floor((p.y-10.8)/3.6); H=3.5; g0=.35; g1=2.55; gw=1.4; hx=2; hy=1; }
  else if(aN.z>.6&&az>18.8&&az<19.35&&p.y<21){ ty=2; W=6; X0=-123; y0=14.4; H=6.9; bool lo=p.y<17.6; g0=lo?.8:4.2; g1=lo?2.6:6.1; gw=2.6; hx=4; hy=1; }
  else if(aN.z>.6&&az>23&&p.y<14){ ty=3; W=12; X0=-111; y0=3.4; H=10.5; g0=1.5; g1=10.3; gw=5.8; hx=8; hy=6; }
  else if(aN.z>.6&&p.y>21.5&&az<23){ ty=4; W=3; X0=-127.5; y0=21.6+3*floor((p.y-21.6)/3); H=2.75; g0=.02; g1=2.3; gw=1.3; hx=2; hy=1; }
  else if(aN.z>.6&&p.y>21.5) ty=5;
- float cu=(along-X0)/W+.5,ci=floor(cu),u=(cu-ci-.5)*W,y=p.y-y0; seed=E.h1(float3(ci,y0*3,s*7+ty)); float sd2=frac(seed*17.3),sd3=frac(seed*41.7);
+ if(lift) ty=0; float cu=(along-X0)/W+.5,ci=floor(cu),u=(cu-ci-.5)*W,y=p.y-y0; seed=E.h1(float3(ci,y0*3,s*7+ty)); float sd2=frac(seed*17.3),sd3=frac(seed*41.7);
  if(ty>0&&ty<5){ float ex=gw-abs(u),ey=min(y-g0,g1-y); fr=smoothstep(.075,.065,min(ex,ey)); float bx=abs(frac((u+gw)/(2*gw)*hx+.5)-.5)*2*gw/hx,by=abs(frac((y-g0)/(g1-g0)*hy+.5)-.5)*(g1-g0)/hy; bar=max(fr,max(hx>1?smoothstep(.03,.022,bx):0,hy>1?smoothstep(.03,.022,by):0)); if(ty==1) bar=max(bar,smoothstep(.03,.022,abs(y-2.0))); }
+ else if(lift){ float fu=abs(frac(along/1.02)-.5)*1.02,fy=abs(frac((p.y-7.2)/3.6)-.5)*3.6; bar=max(smoothstep(.05,.04,fu),smoothstep(.09,.08,fy)); }
  else if(ty==0){ float fu=abs(frac(along/2.2)-.5)*2.2; bar=smoothstep(.04,.03,fu); }
  float inside=(ty==1)?0:(abs(C0.z)<az&&aN.z>.6)?1:0; float day=Dawn;
  if(ty==5){ c=lerp(float3(.1,.15,.16),float3(.3,.32,.3),dirt); r=.16; GL=0; }
@@ -194,8 +196,8 @@ PANE = '''if(id==7){ float3 C0=Cam.xzy/100-float3(2400,0,0),v=normalize(p-C0); f
    if(ty==2) cell=float2(sd2>.5,1); if(ty==4) cell=float2(sd2>.5,0); ru=(clamp(ru,.015,.985)+cell)*.5; float3 rm=ty==1?Texture2DSampleLevel(Shops,S_,ru,1).rgb:Texture2DSampleLevel(Rooms,S_,ru,1).rgb; float lit=ty==1?(seed<.72?1:.12):ty==2?(seed<.6?1:.1):(seed<.3?1:.05); far=rm*k*lit*lerp(1,.65,h.z/D)*1.5*lerp(.35,1,step(1.5,Power+1))*lerp(1,Flick,step(.93,seed));
    if(ty==4){ float cov=sd3*1.15,ed=(gw-abs(u))/gw; float cur=step(ed,cov); float fold=sin(u*34+seed*9)*.5+.5; far=lerp(far,lerp(float3(.09,.06,.045),float3(.3,.22,.15),fold)*(lit*.5+.06),cur); } }
   else if(ty==0) far=float3(.02,.032,.045);
-  GL=far*(1-dirt*.8)*(1-bar); c=lerp(c,float3(.12,.11,.095),dirt); r=lerp(.05,.5,dirt); }
- c=lerp(c,lerp(float3(.5,.48,.44),rusty,peel*.0+saturate(bare*smoothstep(-.1,.5,n1))),bar); r=lerp(r,.45,bar); me=bar*.2; n=N; }
+  if(lift) far=float3(.0010,.0017,.0021); GL=far*(1-dirt*.8)*(1-bar); c=lerp(c,float3(.12,.11,.095),dirt); r=lerp(.05,.5,dirt); }
+ c=lerp(c,lerp(float3(.5,.48,.44),rusty,peel*.0+saturate(bare*smoothstep(-.1,.5,n1))),bar); r=lerp(r,.45,bar); me=bar*.2; n=N; if(lift){ c=lerp(lerp(float3(.022,.032,.034),float3(.12,.11,.095),dirt*.7),float3(.5,.33,.13)*(1-saturate(bare*.8)*.5),bar); r=lerp(lerp(.16,.6,dirt),.3,bar); me=lerp(0,.95,bar); if(dot(n,v)>0) n=-n; ao*=.5; } }
 '''
 def shipin(m): return {**{f'T{i}{q[0].upper()}': texo(m, f'T_{s}_{q}') for i, s in enumerate(SHSET) for q in ('diff', 'nor')}}
 if not want or 'cruise' in want:
@@ -218,6 +220,15 @@ if not want or 'puddle' in want: # Live 0..1.6: how close the blow is
 if not want or 'bolt' in want: # one piece of lightning: a strip, bright along its middle; how bright: the piece's own number
     m = new('M_bolt', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True, used_with_instanced_static_meshes=True); i = {'UV': ex(m, 'TextureCoordinate'), 'I': ex(m, 'PerInstanceCustomData', data_index=0, const_default_value=1)}
     done(m, custom(m, 'float e=abs(UV.y*2-1),h=pow(max(1-e,0),2.4); return (float3(.5,1.9,6)*h*.5+float3(3.4,5.4,8)*smoothstep(.34,.06,e))*I*4;', i), [('return', P.MP_EMISSIVE_COLOR)])
+if not want or 'arc' in want: # lightning as one ribbon: UV0 metres along it and 0..1 across, UV1 how bright, 1 = the wide glow round it
+    m = new('M_arc', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True); i = {'UV': ex(m, 'TextureCoordinate'), 'U1': ex(m, 'TextureCoordinate', coordinate_index=1), 'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'SD': ex(m, 'SceneDepth'), 'PD': ex(m, 'PixelDepth')}
+    done(m, custom(m, LIB + '''float e=abs(UV.y*2-1),t=View.GameTime,run=E.noise(float3(UV.x*1.7-t*19,t*3,1))*.45+E.noise(float3(UV.x*6-t*31,t*5,7))*.3+.95; if(U1.y>.5){ float g=exp(-e*e*6)*(1-e); return float3(.09,.42,1.75)*g*U1.x*run*saturate((SD-PD)/35)*1.5; }
+return (float3(7,10,13)*smoothstep(.6,.12,e)+float3(.7,2.8,9)*pow(saturate(1-e),1.7))*U1.x*run*1.5;''', i), [('return', P.MP_EMISSIVE_COLOR)])
+if not want or 'livedeck' in want: # the last deck when current runs in it: K how far it has spread, F the blow itself, A and W the turning spokes. Three places stay dry
+    m = new('M_livedeck', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), **sp(m, K=0, F=0, A=0, W=0)}
+    done(m, custom(m, LIB + '''float2 q=P.xz-float2(2462,0); float t=View.GameTime,r=length(q); if(r>12.7) return 0; float2 D[3]={float2(-7.4,-4.6),float2(6.8,-6),float2(0,7.8)}; float dry=1,rim=0; for(int k=0;k<3;k++){ float d=length(q-D[k]); dry*=smoothstep(1.9,2.15,d); rim+=smoothstep(.16,.02,abs(d-2.05)); }
+float tk=floor(t*14); float2 w=float2(E.gn(float3(q*.9,t*.7)),E.gn(float3(q*.9+17,t*.7)))*.55; float a=abs(E.gn(float3((q+w)*.55,t*.35))),b=abs(E.gn(float3((q+w)*1.45,t*.6+5))),c=abs(E.gn(float3((q+w*.6)*3.8,tk))); float v=smoothstep(.035,.0,a)+smoothstep(.03,0,b)*.6+smoothstep(.05,0,c)*.35*smoothstep(.2,.02,a),g=smoothstep(.22,0,a)*.5+smoothstep(.16,0,b)*.3; float on=smoothstep(0,2.5,K*15.5-r-E.gn(float3(q*.8,2))*1.5); float3 o=(float3(1.4,3.6,8)*v*(.35+F*2.2)+float3(.05,.24,1)*g*(.5+F*2.6)+float3(.012,.05,.17)*(K*.7+F*3))*on*dry*saturate(K*2+F)+float3(.5,1.7,5)*rim*(K*.25+F*.8)*on;
+float2 s=float2(sin(A),cos(A)); float off=abs(q.x*s.y-q.y*s.x); o+=(float3(.1,.45,1.8)*exp(-off*2.1)+float3(.8,2.6,7)*exp(-off*9)*(.5+v))*W*smoothstep(12.7,11.5,r); return o*(1.5-F*.35);''', i), [('return', P.MP_EMISSIVE_COLOR)])
 if not want or 'nightsky' in want: # stars through rags of cloud, a moon with a halo round it; the morning after
     m = new('M_nightsky', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True); i = {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS'), 'Cam': ex(m, 'CameraPositionWS'), **cs(m, 'Dawn')}
     done(m, custom(m, LIB + '''float3 d=normalize(WP-Cam).xzy; float h=max(d.y,0),t=View.GameTime; float2 q=d.xz/(h+.18); float cl=E.noise(float3(q*.9+t*.004,1))*.9+E.noise(float3(q*2.3+t*.007,4))*.45+E.noise(float3(q*6,7))*.2; float cov=smoothstep(-.15,.75,cl)*smoothstep(.0,.16,h);
