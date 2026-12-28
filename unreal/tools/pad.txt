@@ -1,0 +1,24 @@
+# screens and pad, by events:  sh unreal/tools/run.sh -EmScript=<this file> -EmSave=Check
+wait 3
+shot title
+say title
+tap Down
+tap Down
+say down2
+tap Up
+tap Up
+tap Gamepad_DPad_Down
+say paddown
+shot titlepad
+axis Gamepad_LeftY -1
+wait 1.2
+axis Gamepad_LeftY 0
+wait .2
+say stickrepeat
+# settings and the other pages, back with B
+tap Gamepad_FaceButton_Bottom
+say page
+shot page
+tap Gamepad_FaceButton_Right
+say back
+quit

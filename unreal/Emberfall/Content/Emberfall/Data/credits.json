@@ -1,0 +1,185 @@
+{
+ "sections": [
+  {
+   "title": "엔진과 도구",
+   "items": [
+    "Unreal Engine 5.9 · Epic Games",
+    "glTF Transform · MIT",
+    "Blender · GPL (제작 도구)"
+   ]
+  },
+  {
+   "title": "Fab에서 받은 것",
+   "items": [
+    "Paladin — Polyphoria",
+    "Stone Golem",
+    "Ruined Crypt",
+    "Slash Trail FX — SoftTofu"
+   ]
+  },
+  {
+   "title": "유적과 건축 스캔",
+   "items": [
+    "“Gothic cloister corner” — iliedom · CC-BY 4.0",
+    "“Olavskirken ruin” — sindrearn · CC-BY 4.0",
+    "“Cloister of Cathedral of St. Mary” — fuzzelhjb · CC-BY 4.0",
+    "“Hrusov Castle” — cdc · CC-BY 4.0",
+    "“Ballycarbery castle ruin” — FUD-UJEP · CC-BY 4.0",
+    "“Rievaulx Abbey” — jmch · CC-BY 4.0",
+    "“St Alphage Church Ruin” — artfletch · CC-BY 4.0"
+   ]
+  },
+  {
+   "title": "인물과 괴물",
+   "items": [
+    "“Strong Knight” — bumstrum · CC-BY 4.0",
+    "“Overlord” — bumstrum · CC-BY 4.0",
+    "“Stelae knight” — muru · CC-BY 4.0",
+    "“Skeleton Lord” — bumstrum · CC-BY 4.0",
+    "“knight of the blood order” — bumstrum · CC-BY 4.0",
+    "“Cursed Undead Soldier Rig” — SuperKapoo913 · CC-BY 4.0",
+    "“Armored Guard Knight Rig” — SuperKapoo913 · CC-BY 4.0",
+    "“Paladin” — bumstrum · CC-BY 4.0",
+    "“Nun” — muru · CC-BY 4.0",
+    "“Troll” — sjunior3d · CC-BY 4.0",
+    "“European Dragon” — Nonexistent101 · CC-BY 4.0"
+   ]
+  },
+  {
+   "title": "묘비, 조각, 촛대",
+   "items": [
+    "“Tombstone Familie Laurenz” — 3dhdscan · CC-BY 4.0",
+    "“Tombstone covered with moss” — gavez · CC-BY 4.0",
+    "“Mary, Albert, and Rholandus Jones Tombstones” — santacruzmah · CC-BY 4.0",
+    "“Gravestone on Augsburg Westfriedhof graveyard” — nexilion · CC-BY 4.0",
+    "“Tomb cover for Gaston de la Foix” — geoffreymarchal · CC-BY 4.0",
+    "“Wooden Knight Effigy (Southwark Cathedral)” — nate_sid · CC-BY 4.0",
+    "“Celtic Cross” — Magicmix · CC-BY 4.0",
+    "“Stone celtic cross (1)” — leondp · CC-BY 4.0",
+    "“TN004-010009 - High Cross” — Tipperary3D · CC0",
+    "“Candles” — thegraphicsgeek · CC-BY 4.0",
+    "“Candlestands” — soidev · CC-BY 4.0",
+    "“Medieval Candelabra (Free Download)” — neversleep · CC-BY 4.0"
+   ]
+  },
+  {
+   "title": "무기, 바위, 식생, 재질, 하늘",
+   "items": [
+    "Poly Haven · CC0",
+    "antique_estoc, boulder_01, brass_candleholders, coastal_cliff_01, coastal_cliff_02, coastal_cliff_04, coast_land_rocks_02, coast_rocks_01, coast_rocks_03, dead_tree_trunk_02, dutch_ship_large_02, fern_02, gothic_statue, kite_shield, Lantern_01, large_castle_door, mountainside, namaqualand_boulder_02, namaqualand_cliff_01, namaqualand_cliff_02, nettle_plant, ornate_medieval_mace, ornate_war_hammer, rock_moss_set_01, rock_moss_set_02, root_cluster_01, shrub_02, shrub_04, stone_fire_pit, treasure_chest, tree_stump_01",
+    "bark_brown_02, cliff_side, coast_sand_rocks_02, damp_beach_sand, dry_ground_rocks, forest_leaves_02, forrest_ground_01, gravelly_sand, medieval_blocks_05, medieval_wall_02, mossy_cobblestone, mossy_rock, rocks_ground_02, rock_face_03, rock_wall_08"
+   ]
+  },
+  {
+   "title": "움직임",
+   "items": [
+    "Mesh2Motion animation library · CC0",
+    "Universal Animation Library — Quaternius · CC0"
+   ]
+  },
+  {
+   "title": "음악",
+   "items": [
+    "“Memories Of Stone” — Scott Buckley · CC-BY 4.0",
+    "“Katabasis I” — Scott Buckley · CC-BY 4.0",
+    "“Virtutes Vocis” — Kevin MacLeod (incompetech.com) · CC-BY 4.0",
+    "“Juggernaut” — Scott Buckley · CC-BY 4.0",
+    "“The Summoning” — Scott Buckley · CC-BY 4.0",
+    "“Victor Lux” — Scott Buckley · CC-BY 4.0",
+    "“Monomyth - The Fall” — Scott Buckley · CC-BY 4.0",
+    "“Light in Dark Places (2019 Remaster)” — Scott Buckley · CC-BY 4.0"
+   ]
+  },
+  {
+   "title": "소리",
+   "items": [
+    "“syme hut wind.flac” — Corsica_S · CC-BY 3.0",
+    "“Low_wind.wav” — Whateverthing · CC-BY 3.0",
+    "“wave1.wav” — Kayyy · CC-BY 3.0",
+    "“wave3.wav” — Kayyy · CC-BY 3.0",
+    "“PrimalScream.aif” — HolyGhostParty · CC-BY 3.0",
+    "“Swoosh 1.wav” — Benboncan · CC-BY 3.0",
+    "“Swoosh 3.wav” — Benboncan · CC-BY 3.0",
+    "“SFX_MAGIC_FIREBALL_001.wav” — JoelAudio · CC-BY 3.0",
+    "“Ropeswoosh 1.wav” — Benboncan · CC-BY 3.0",
+    "“Ropeswoosh 2.wav” — Benboncan · CC-BY 3.0",
+    "“Ropeswoosh 4.wav” — Benboncan · CC-BY 3.0",
+    "“walk-grass.wav” — JanKoehl · CC-BY 3.0",
+    "“Concrete block hitting the ground.flac” — CGEffex · CC-BY 3.0",
+    "“Carrion Crows.wav” — Benboncan · CC-BY 3.0",
+    "“old door screeching 2.wav” — Tomlija · CC-BY 3.0",
+    "“old door screeching.wav” — Tomlija · CC-BY 3.0",
+    "“Large Anvil & Steel Hammer 1.wav” — Benboncan · CC-BY 3.0",
+    "“medium whoosh 1.wav” — Halleck · CC-BY 3.0",
+    "“metal side impacts hollow.wav” — Halleck · CC-BY 3.0",
+    "“metal thump springy.wav” — Halleck · CC-BY 3.0",
+    "“Low Rumble.wav” — CGEffex · CC-BY 3.0",
+    "“Prison Locks and Doors 4 Door slam.wav” — Dizzy Banjo · CC-BY 3.0",
+    "“Prison Locks and Doors 20 Door slam in corridor.wav” — Dizzy Banjo · CC-BY 3.0",
+    "“Church Bell” — CosmicEmbers · CC-BY 3.0",
+    "“cape-swoosh” — CosmicEmbers · CC-BY 3.0",
+    "“Footsteps_Grass.wav” — kMoon · CC-BY 3.0",
+    "“Dying Breath” — qubodup · CC-BY 3.0",
+    "“SRSFX_LargeBeast_LongGrunts.wav” — StephenSaldanha · CC-BY 3.0",
+    "“wave-sound-noise-pink-morocco” — Eelke · CC-BY 3.0",
+    "“Chime Glissando” — bone666138 · CC-BY 3.0",
+    "“Pots and Pans Clatter 1” — OwlStorm · CC-BY 3.0",
+    "“Bear 1.wav” — Augdog · CC-BY 3.0",
+    "“Magic Wand Glitter” — qubodup · CC-BY 3.0",
+    "“ArrowHit03.mp3” — Yap_Audio_Production · CC-BY 3.0",
+    "“Messy Splat 2” — FoolBoyMedia · CC-BY 3.0",
+    "“Work indoor demolition:destruction impact cement:concrete, 1m perspective, falling remains of wall, Hammer, stereo XY.wav” — gaby7129 · CC-BY 3.0",
+    "“Bar Chimes V2 - Aluminium 8mm - wind” — Jagadamba · CC-BY 3.0",
+    "“Teluk Nipah 04.wav” — LoopUdu · CC-BY 3.0",
+    "“Deep Growl” — Groadr · CC-BY 3.0",
+    "“Clattering Keys” — Jagadamba · CC-BY 3.0",
+    "“Dragon_Growl_00.wav” — LittleRobotSoundFactory · CC-BY 3.0",
+    "“Blood_Drip_01.wav” — LittleRobotSoundFactory · CC-BY 3.0",
+    "“Whoosh_Electric_00.wav” — LittleRobotSoundFactory · CC-BY 3.0",
+    "“Anvil” — MrAuralization · CC-BY 3.0",
+    "“Fire Spell 01.wav” — DiscoveryME · CC-BY 3.0",
+    "“Coins_Few_06.wav” — LittleRobotSoundFactory · CC-BY 3.0",
+    "“Seagulls 1.wav” — GoodListener · CC-BY 3.0",
+    "“Construction Hammer” — Czarcazas · CC-BY 3.0",
+    "“11 - Explosions_002_SFX_24b48k_AM.wav” — AcousticMemory · CC-BY 3.0",
+    "“13 - Explosions_004_SFX_24b48k_AM.wav” — AcousticMemory · CC-BY 3.0",
+    "“Dragon Growl 03 (Close)” — Slaking_97 · CC-BY 3.0",
+    "“Hand Bells, B, Single.wav” — InspectorJ · CC-BY 3.0",
+    "“Hand Bells, E, Single.wav” — InspectorJ · CC-BY 3.0",
+    "“Moving Bookshelf Activated and Moving” — IESP · CC-BY 3.0",
+    "“Liukuovi, talli / Sliding door, wooden, of a stable, open and close, various” — YleArkisto · CC-BY 3.0",
+    "“Zombie Monster Scream” — redafs · CC-BY 3.0",
+    "“owl.wav” — AndrewJonesFoto · CC-BY 3.0",
+    "“132 - Acoustic Memory - OceanWavesFtFisher_004.wav” — AcousticMemory · CC-BY 3.0",
+    "“stepping on crunchy grass.wav” — sjturia · CC-BY 3.0",
+    "“Small Thuds” — Nightflame · CC-BY 3.0",
+    "“Footstep_Tile.wav” — FallujahQc · CC-BY 3.0",
+    "“Designed Fire - Textures - Sizzling, crackling, blowing” — GregorQuendel · CC-BY 3.0",
+    "“Designed Fire - Swooshes - Bursts, evolving” — GregorQuendel · CC-BY 3.0",
+    "“Designed Fire - Impacts - Complex” — GregorQuendel · CC-BY 3.0",
+    "“Designed Fire - Swooshes - Blowing, sizzling” — GregorQuendel · CC-BY 3.0",
+    "“FSD50K dataset (distribution source of the freesound.org clips above)” — Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra (Music Technology Group, Universitat Pompeu Fabra) · CC-BY 4.0"
+   ]
+  },
+  {
+   "title": "CC0 / 퍼블릭 도메인 소리",
+   "items": [
+    "slashkut.wav (Abyssmal) · Rubber Metal Wood Impact Collision Bang (qubodup) · singingbowlstruck1.wav (Coleco) · Air Cutting 14 (qubodup) · Loud Swosh 16 (qubodup) · Fast Sword Swing Sound (qubodup) · Lions two.mp3 (Bidone) · Dull Decompression Punch Impact Explodes 96kHz (qubodup) · fire_crackling_oven.WAV (Fasolt) · Wooden Door Squeaking Opened Slowly 3.aif (RutgerMuller) · Metal Object Tapped.aif (RutgerMuller) · wind_howling_01.wav (Fasolt) · wind_howling_03.wav (Fasolt) · wind_howling_04.wav (Fasolt) · crickets (FreethinkerAnon) · Far_Off_Boom_Without_Amplify.wav (CaCtUs2003) · Far_Off_Boom.wav (CaCtUs2003) · Squelch_4.wav (Adam_N) · Gong (qubodup) · Angry Growl (Matvej) · Thud_metallic_1.wav (Adam_N) · Crackle (fire).wav (Adam_N) · Clang metallic 2.wav (Adam_N) · Lock rattle 1.wav (Adam_N) · Water_drop_1.wav (Adam_N) · Water_drop_4.wav (Adam_N) · Small Metal Pots Rattling.wav (CapsLok) · Metal Tap (Alteration) · SZ_Zombies_04.wav (PaulMorek) · SZ_Zombies_02.wav (PaulMorek) · SZ_Zombies_01.wav (PaulMorek) · SZ_Zombies_05.wav (PaulMorek) · Rocks in a bucket.wav (Hortilux) · PageRustle (Tomoyo Ichijouji) · squeaky wooden door solid close.wav (CastIronCarousel) · not quite human grunts 1 (Halgrimm) · human grunts 2 (Halgrimm) · human grunts 3 (Halgrimm) · Lion lament (roman_cgr) · Bonfire Flames (Electroviolence) · Machette drawn from a sheath (Mafon2) · concrete_block2.wav (mannhawks) · Dripping Water.wav (spookymodem) · Crunching Bones.wav (spookymodem) · paving_17c_boots_run.wav (sturmankin) · paving_18c_trekkingboots_run.wav (sturmankin) · soil_17c_boots_run.wav (sturmankin) · soil_18c_trekkingboots_run.wav (sturmankin) · metal-hammer-hit-01.wav (Vehicle) · Notebook close (Kukensius) · Hammer and anvil (Duasun) · Sword_Clash (12).wav (JohnBuhr) · Sword_Clash (46).wav (JohnBuhr) · Sword_Clash (50).wav (JohnBuhr) · Sword_Clash (2).wav (JohnBuhr) · Sword_Clash (38).wav (JohnBuhr) · big thud.wav (Reitanna) · big thud2.wav (Reitanna) · keys 02.wav (Anthousai) · keys 01.wav (Anthousai) · keys 06.wav (Anthousai) · keys 05.wav (Anthousai) · keys 10.wav (Anthousai) · keys 09.wav (Anthousai) · coins - in cloth 03.wav (Anthousai) · coins - in cloth 01.wav (Anthousai) · Body fall_04.wav (Adam_N) · Body fall_02.wav (Adam_N) · Fireblast lightly.wav (Cribbler) · Fire -massive no cracking.wav (Aegersum) · Slap in the face (Rodzuz) · Sonido de Cadenas.wav (Josethehedgehog) · Drawing a sword (Denys) · ClothingEquip.mp3 (SoundEffEcks) · owl.wav (Anthousai) · cemeterygate16.aif (celadon_noise) · SFX_Steps_Gravel_Run.wav (GiocoSound) · Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre (LampEight) · Fire.000924_0418.wav (AlexanderChe) · Knife Stab.wav (neilsher) · Combust.wav (GrimGrum) · crow call Field recording with zoom h2n (Garuda1982) · clean wet gulps.wav (Wizage) · Metal_Rattling_Small.wav (GiocoSound) · Footsteps_Stone_4.wav (KieranKeegan) · Sea Fonte da Telha (Joaofmms) · 25-pasos fuerte sobre concreto.wav (Tomycatts) · Big impact.wav (AudioPapkin) · Cork pop.wav (mfearnley) · Synthesised choir voices and wind gusts (made for this project)"
+   ]
+  },
+  {
+   "title": "글꼴",
+   "items": [
+    "Gowun Batang · SIL Open Font License 1.1"
+   ]
+  },
+  {
+   "title": "변경 사항",
+   "items": [
+    "CC-BY 저작물은 게임에 맞게 크기, 재질, 폴리곤 수, 뼈대, 길이와 음량을 조정했습니다.",
+    "CC-BY 4.0: creativecommons.org/licenses/by/4.0",
+    "CC-BY 3.0: creativecommons.org/licenses/by/3.0"
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@ LS = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); AS = unreal.get_e
 MAP = G + 'Maps/Abbey'
 if not EL.does_directory_exist(G + 'Maps'): EL.make_directory(G + 'Maps')
 unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
-L = json.load(open(R + 'Export/data/layout.json', encoding='utf8')); J = json.load(open(R + 'Export/terrain/landscape.json')); N = J['size']; H = array.array('H', open(R + 'Export/terrain/height_1009.r16', 'rb').read())
+exec(open(R + 'tools/layout_fix.py', encoding='utf8').read()); L = layout(R + 'Export/data/layout.json'); J = json.load(open(R + 'Export/terrain/landscape.json')); N = J['size']; H = array.array('H', open(R + 'Export/terrain/height_1009.r16', 'rb').read())
 def height(x, y): # cm -> cm
     u = min(N - 1.001, max(0, (x - J['location'][0]) / J['scale'][0])); v = min(N - 1.001, max(0, (y - J['location'][1]) / J['scale'][1])); i, j = int(u), int(v); a, b = u - i, v - j; q = lambda p, r: H[r * N + p]; h = (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; return J['location'][2] + (h - 32768) / 128 * J['scale'][2]
 def slope(x, y): return math.hypot(height(x + 40, y) - height(x - 40, y), height(x, y + 40) - height(x, y - 40)) / 80
@@ -66,6 +66,7 @@ S = L['source']['shrines'].values()
 for q in L['source']['lights']:
     if any(math.dist(q[:3], s) < 2.5 for s in S): continue
     light(q[0], q[1], q[2], (q[3], q[4] , q[5]), q[6] * .55, q[7])
+for x, z, dy, cd, r in ((85, -64, 3.2, 7, 12), (80, -67.5, 3.2, 7, 12), (90, -70, 3, 6, 11), (91, -63, 3, 6, 11), (90, -77, 3, 7, 12)): light(x, height(x * 100, z * 100) / 100 + dy, z, (.62, .70, .85), cd, r) # the hollow of the keep, where next to no light of the sky gets in
 # ---- additions from Ruined Crypt along the first stretch (x, z in browser metres)
 def rc(name, x, z, yaw=0, s=1.0, dz=0, tilt=(0, 0), col=True, flat=False):
     p = V(x * 100, z * 100, height(x * 100, z * 100) + dz); r = RO(tilt[0], tilt[1], yaw)
@@ -85,7 +86,7 @@ for p, v in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_HISTOGRAM, a
     try: s.set_editor_property('override_' + p, True); s.set_editor_property(p, v)
     except Exception as e: unreal.log_warning(f'EM post {p}: {e}')
 a.set_editor_property('settings', s)
-EV.make_volume(unreal.NavMeshBoundsVolume, V(-500, 6100, 1700), V(6500, 8000, 2600)); AS.spawn_actor_from_class(unreal.PlayerStart, V(-4300, 12750, height(-4300, 12750) + 120))
+EV.make_volume(unreal.NavMeshBoundsVolume, V(1500, 3300, 2100), V(9500, 11000, 3000)); AS.spawn_actor_from_class(unreal.PlayerStart, V(-4300, 12750, height(-4300, 12750) + 120))
 W = unreal.EditorLevelLibrary.get_editor_world(); W.get_world_settings().set_editor_property('default_game_mode', unreal.load_class(None, '/Script/Emberfall.EmGameMode'))
 if EL.does_asset_exist(MAP): EL.delete_asset(MAP)
 unreal.EditorLoadingAndSavingUtils.save_map(W, MAP); unreal.log(f'EM level saved, {len(AS.get_all_level_actors())} actors')

@@ -1,0 +1,94 @@
+# the sanctuary: talk, rest, grow, warp, shop, forge, chest. Needs a fresh record: -EmSave=Check
+tap Enter
+wait 3.2
+say start
+place -36.6 14.2
+face -1.4
+wait .6
+shot r_nun0
+tap E
+wait 1.2
+shot r_nun
+skip
+wait 1
+say after_nun
+souls 9000
+give stone 0 5
+wait .5
+place -33.0 13.6
+wait .4
+tap E
+wait 4.5
+shot r_shrine
+say shrine
+tap Enter
+wait .4
+tap Right
+tap Right
+tap Down
+tap Down
+tap Right
+wait .3
+shot r_level
+tap Down
+tap Down
+tap Enter
+wait .5
+say levelled
+tap Down
+tap Enter
+wait .4
+shot r_warp
+tap Escape
+wait .3
+tap Escape
+wait .8
+say up
+place -32.4 16.2
+face .9
+wait .5
+tap E
+wait .3
+skip
+wait .4
+shot r_ask
+tap Down
+tap Enter
+wait .5
+shot r_shop
+tap Down
+tap Down
+tap Enter
+wait .5
+tap Escape
+wait .4
+tap Enter
+wait .4
+tap Enter
+wait .4
+shot r_smith
+say forged
+tap Escape
+tap Escape
+wait .8
+place 31.0 1.2
+face 2.6
+cam -0.5 .5
+wait .6
+shot r_chest0
+tap E
+wait 2.6
+shot r_chest
+say chest
+tap Escape
+wait .4
+tap Down
+tap Enter
+wait .4
+shot r_gear
+tap Escape
+tap Down
+tap Enter
+wait .4
+shot r_journal
+quit

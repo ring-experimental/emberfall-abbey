@@ -12,7 +12,7 @@
 
 AEmFighter::AEmFighter()
 {
-	PrimaryActorTick.bCanEverTick = true; bUseControllerRotationYaw = false; auto* M = GetCharacterMovement(); M->bRunPhysicsWithNoController = true; M->GroundFriction = 0; M->BrakingDecelerationWalking = 0; M->BrakingFrictionFactor = 0; M->BrakingDecelerationFalling = 0; M->FallingLateralFriction = 0; M->MaxWalkSpeed = 6000; M->MaxAcceleration = 1; M->MaxStepHeight = 48; M->SetWalkableFloorAngle(54); M->bOrientRotationToMovement = false; M->GravityScale = 1.9f; M->bCanWalkOffLedges = true; M->bEnablePhysicsInteraction = false;
+	PrimaryActorTick.bCanEverTick = true; bUseControllerRotationYaw = false; auto* M = GetCharacterMovement(); M->bRunPhysicsWithNoController = true; M->GroundFriction = 0; M->BrakingDecelerationWalking = 0; M->BrakingFrictionFactor = 0; M->BrakingDecelerationFalling = 0; M->FallingLateralFriction = 0; M->MaxWalkSpeed = 6000; M->MaxAcceleration = 1; M->MaxStepHeight = 52; /* a dais is half a metre */ M->SetWalkableFloorAngle(54); M->bOrientRotationToMovement = false; M->GravityScale = 1.9f; M->bCanWalkOffLedges = true; M->bEnablePhysicsInteraction = false;
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision); GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones; GetMesh()->bCastDynamicShadow = true; GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	MeshR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Right")); MeshL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Left")); for (UStaticMeshComponent* W : { MeshR.Get(), MeshL.Get() }) { W->SetupAttachment(GetMesh()); W->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 }
@@ -54,6 +54,7 @@ void AEmFighter::Tick(float Dt)
 	SetActorRotation(FRotator(0, 90 - FMath::RadiansToDegrees(Yaw), 0));
 	Flash = FMath::Max(0.f, Flash - Dt * 5); const bool bVeil = (Flash > .01f || GlowK > .01f) && Dissolve <= 0; if (Veil && bVeil != bVeiled) { bVeiled = bVeil; TArray<USkeletalMeshComponent*> L; GetComponents(L); for (auto* Q : L) Q->SetOverlayMaterial(bVeil ? Veil.Get() : nullptr); } for (auto& M : Mids) if (M) { M->SetScalarParameterValue(TEXT("Flash"), Flash * .45f); M->SetScalarParameterValue(TEXT("Dissolve"), Dissolve); M->SetScalarParameterValue(TEXT("Glow"), GlowK); M->SetVectorParameterValue(TEXT("GlowColor"), GlowC); }
 }
+void AEmFighter::Dye(const FLinearColor& C) { for (auto& M : Mids) if (M && M != Veil) M->SetVectorParameterValue(TEXT("Tint"), C); }
 void AEmFighter::Glow(const FLinearColor& C, float V) { GlowC = C; GlowK = V; }
 void AEmFighter::Locomote(float Dt, const FVector& V, bool bRoot)
 {
@@ -62,11 +63,11 @@ void AEmFighter::Locomote(float Dt, const FVector& V, bool bRoot)
 void AEmFighter::Turn(float A, float InRate, float Dt) { const float D = EmWrap(A - Yaw), M = InRate * Dt; Yaw = EmWrap(Yaw + FMath::Clamp(D, -M, M)); }
 void AEmFighter::Equip(bool bRight, const FString& Model, float Scale)
 {
-	UStaticMeshComponent* C = bRight ? MeshR : MeshL; (bRight ? WeapR : WeapL) = Model; if (bRight) LenR = FEmData::WeaponLen(Model) * (bTipY ? Big : Scale); if (Model.IsEmpty() || Model == TEXT("claw")) { C->SetStaticMesh(nullptr); return; }
+	UStaticMeshComponent* C = bRight ? MeshR : MeshL; (bRight ? WeapR : WeapL) = Model; if (bRight) LenR = FEmData::WeaponLen(Model) * (bTipY ? Big : Scale); if (Model.IsEmpty() || Model == TEXT("claw") || Model == TEXT("troll")) { C->SetStaticMesh(nullptr); return; }
 	FTransform Tf = bRight ? GripR : GripL; auto Get = [](const FString& P) { auto* S = LoadObject<UStaticMesh>(nullptr, *(P + TEXT(".") + FPaths::GetBaseFilename(P))); if (!S) UE_LOG(LogTemp, Error, TEXT("EMBER no weapon %s"), *P); return S; }; auto Hang = [&](UStaticMeshComponent* Q, UStaticMesh* S) { Q->SetStaticMesh(S); Q->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetIncludingScale, bRight ? SockR : SockL); Q->SetRelativeTransform(Tf); };
 	if (Model == TEXT("golemhammer")) { Hang(C, Get(TEXT("/Game/StoneGolem/Mesh/SM_StoneGolem_Hammer"))); return; } Tf.SetScale3D(FVector(Scale / Big));
 	if (Model == TEXT("palashield")) { Tf = FTransform(FRotator(0, 0, 0), FVector(-8, -6, 0)) * Tf; Hang(C, Get(TEXT("/Game/Polyphoria/Polyphoria/Paladin/Meshes/UE5/Weapons/SM_wp_shield_tri_01_b"))); return; }
-	const FString D = FString::Printf(TEXT("/Game/Emberfall/Weapons/%s/%s/StaticMeshes/"), *Model, *Model); if (Model == TEXT("shield")) { Tf = FTransform(FRotator(0, 180, 0), FVector(-10, -9, 0)) * Tf; for (const TCHAR* N : { TEXT("shield_66ca74a4923f96e999f54713b5c89f23"), TEXT("shield_9444b5bcc921f03bbef07c754b3ba2eb") }) { auto* Q = NewObject<UStaticMeshComponent>(this); Q->SetCollisionEnabled(ECollisionEnabled::NoCollision); Q->SetupAttachment(GetMesh()); Q->RegisterComponent(); Hang(Q, Get(D + N)); More.Add(Q); } } Hang(C, Get(D + Model));
+	const FString Home = FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Emberfall/Kit/%s/%s/StaticMeshes/%s"), *Model, *Model, *Model)) ? TEXT("Kit") : TEXT("Weapons"), D = FString::Printf(TEXT("/Game/Emberfall/%s/%s/%s/StaticMeshes/"), *Home, *Model, *Model); if (Model == TEXT("shield")) { Tf = FTransform(FRotator(0, 180, 0), FVector(-10, -9, 0)) * Tf; for (const TCHAR* N : { TEXT("shield_66ca74a4923f96e999f54713b5c89f23"), TEXT("shield_9444b5bcc921f03bbef07c754b3ba2eb") }) { auto* Q = NewObject<UStaticMeshComponent>(this); Q->SetCollisionEnabled(ECollisionEnabled::NoCollision); Q->SetupAttachment(GetMesh()); Q->RegisterComponent(); Hang(Q, Get(D + N)); More.Add(Q); } } Hang(C, Get(D + Model));
 }
 // in the socket the weapon stands along the browser's Y, which is Unreal's Z
 void AEmFighter::Tip(FVector& A, FVector& B, bool bRight) const { const FTransform S = Hand(bRight); const FVector U = S.GetUnitAxis(bTipY ? EAxis::Y : EAxis::Z); A = S.GetLocation() + U * 8; B = S.GetLocation() + U * LenR * 100; }
@@ -75,8 +76,8 @@ void AEmFighter::Sweep(TArrayView<AEmFighter* const> L, float Extra, TFunctionRe
 	FVector A, B; Tip(A, B); if (!bSeg) { bSeg = true; PrevA = A; PrevB = B; } const int32 N = FMath::Clamp(FMath::CeilToInt(FVector::Dist(PrevB, B) / 22), 1, 8); const FVector D = B - PrevB;
 	for (AEmFighter* E : L)
 	{
-		if (!E || HitSet.Contains(E) || !E->Alive() || Flat(E) > 9 + E->Radius) continue; const FVector C0 = E->Feet() + FVector(0, 0, E->Radius * 100), C1 = E->Feet() + FVector(0, 0, E->Height * 92); const float R = (E->Radius + Extra) * 100;
-		for (int32 I = 1; I <= N; I++) { const float Q = float(I) / N; FVector P0, P1; FMath::SegmentDistToSegmentSafe(FMath::Lerp(PrevA, A, Q), FMath::Lerp(PrevB, B, Q), C0, C1, P0, P1); if (FVector::DistSquared(P0, P1) < R * R) { HitSet.Add(E); FVector Dir(D.X, D.Y, D.Z * .3f); if (Dir.SizeSquared() < 1) Dir = EmDir(Yaw); FVector P = P0; P.X += (E->GetActorLocation().X - P.X) * .25f; P.Y += (E->GetActorLocation().Y - P.Y) * .25f; Cb(E, P, Dir.GetSafeNormal()); break; } }
+		if (!E || HitSet.Contains(E) || !E->Alive() || Flat(E) > 9 + E->Radius) continue; TArray<FEmShape> Sh; E->Shapes(Sh); bool bHit = false;
+		for (int32 I = 1; I <= N && !bHit; I++) { const float Q = float(I) / N; for (const auto& S : Sh) { FVector P0, P1; FMath::SegmentDistToSegmentSafe(FMath::Lerp(PrevA, A, Q), FMath::Lerp(PrevB, B, Q), S.A, S.B, P0, P1); if (FVector::DistSquared(P0, P1) > FMath::Square(S.R + Extra * 100)) continue; HitSet.Add(E); E->Part = S.N; bHit = true; FVector Dir(D.X, D.Y, D.Z * .3f); if (Dir.SizeSquared() < 1) Dir = EmDir(Yaw); FVector P = P0; P.X += (P1.X - P.X) * .25f; P.Y += (P1.Y - P.Y) * .25f; Cb(E, P, Dir.GetSafeNormal()); break; } }
 	}
 	PrevA = A; PrevB = B;
 }

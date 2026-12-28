@@ -1,0 +1,31 @@
+# a record of a beaten boss goes on; back to the title; a new pilgrimage must be asked for twice; the mouse
+wait 2
+say title
+tap Enter
+wait 3
+say goeson
+tap X
+wait .4
+say swapped
+place 19 8
+wait 1
+say noboss
+shot after
+tap Escape
+wait .3
+tap Up
+tap Up
+say line
+tap Enter
+wait 5
+say titleagain
+shot again
+tap Down
+tap Enter
+wait .3
+say sure
+shot sure
+tap Enter
+wait 3
+say fresh
+quit

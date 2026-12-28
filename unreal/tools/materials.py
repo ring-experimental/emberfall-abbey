@@ -32,7 +32,8 @@ def custom(m, code, inputs, outs=(), typ=F3):
     for n, t in outs: o = unreal.CustomOutput(); o.set_editor_property('output_name', n); o.set_editor_property('output_type', t); O.append(o)
     c.set_editor_property('additional_outputs', O); c.set_editor_property('code', code)
     for k, (n, e) in enumerate(inputs.items()):
-        if not ML.connect_material_expressions(e, '', c, n): unreal.log_error(f'EM {m.get_name()}: input {n} is not connected')
+        e, pin = e if isinstance(e, tuple) else (e, '')
+        if not ML.connect_material_expressions(e, pin, c, n): unreal.log_error(f'EM {m.get_name()}: input {n} is not connected')
     return c
 def texo(m, name): return ex(m, 'TextureObject', -900, 0, texture=unreal.load_asset(T + name), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL if name.endswith('_nor') else unreal.MaterialSamplerType.SAMPLERTYPE_MASKS if name.endswith('_arm') or name == 'T_splat' else unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if name.endswith('_nrm') else unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
 def world(m): return {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS')}
@@ -103,11 +104,13 @@ if not want or 'boss' in want: # the curtain of fire at the doors of an arena, a
     NL = LIB.replace('float3 P=WP.xzy/100, N=normalize(VN.xzy);', ''); sp = lambda m, n, v: ex(m, 'ScalarParameter', parameter_name=n, default_value=v)
     m = new('M_veil', blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
     done(m, custom(m, NL + 'float y=(WP.z-OP.z)/100+1.8, x=(WP.y-OP.y)/100; float h=y/2.7; float n1=E.noise(float3(x*.9,y*.55-Tm*1.0,Tm*.2)), n2=E.noise(float3(x*2.4,y*1.2-Tm*2.1,3)), n3=E.noise(float3(x*6,y*2.8-Tm*3.4,7)); float s=smoothstep(-.3,.85,n1+n2*.5+.5-h*1.15); float e=smoothstep(1.65,1.35,abs(x)); float v=s*(n3*.5+.75)*e*On; return lerp(float3(1,.16,.02),float3(1,.55,.16),saturate(v*1.3))*v*(v*1.6+.35)*.75;', {'WP': ex(m, 'WorldPosition'), 'OP': ex(m, 'ObjectPositionWS'), 'Tm': ex(m, 'Time'), 'On': sp(m, 'On', 1)}), [('return', P.MP_EMISSIVE_COLOR)])
+    m = new('M_wall', blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True, used_with_instanced_static_meshes=True) # long curtains that follow the ground: UV.y is the height
+    done(m, custom(m, NL + 'float y=UV.y*H, x=(WP.x+WP.y)/100, h=UV.y; float n1=E.noise(float3(x*.45,y*.34-Tm*.8,Tm*.2)), n2=E.noise(float3(x*1.3,y*.8-Tm*1.6,3)), n3=E.noise(float3(x*3.6,y*1.9-Tm*3.0,7)); float s=smoothstep(-.25,.9,n1+n2*.5+.55-h*1.35); float v=s*(n3*.5+.75)*On*saturate(D/250); return lerp(float3(1,.16,.02),float3(1,.55,.16),saturate(v*1.3))*v*(v*1.4+.3)*.55;', {'UV': ex(m, 'TextureCoordinate'), 'WP': ex(m, 'WorldPosition'), 'Tm': ex(m, 'Time'), 'On': sp(m, 'On', 1), 'H': sp(m, 'H', 5), 'D': ex(m, 'PixelDepth')}), [('return', P.MP_EMISSIVE_COLOR)])
     m = new('M_circle', material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT)
     done(m, custom(m, NL + '''float2 q=UV*2-1; float r=length(q), a=atan2(q.y,q.x); float line_=0, n=E.noise(float3(q*7,Tm*.6)); float3 c=float3(3.6,.95,.14);
 if(Kind<.5){ float g=saturate(K/.3), f=saturate((1-K)/.12); float t=a+Tm*.5; line_=smoothstep(.022,.006,abs(r-.965*g))+smoothstep(.014,.004,abs(r-.86*g))*.8; float sp_=frac(t/6.2831853*24); line_+=smoothstep(.12,.05,abs(sp_-.5))*step(.875*g,r)*step(r,.95*g); float2 u=float2(cos(t),sin(t))*r; float st=1; for(int i=0;i<3;i++){ float b=i*2.0943951; float d=dot(u,float2(cos(b),sin(b))); st=min(st,abs(d-.42*g)); st=min(st,abs(d+.42*g)); } line_+=smoothstep(.014,.003,st)*step(r,.84*g)*.8; line_=line_*(1+n)+smoothstep(1,.2,r)*.10*K; line_*=f*step(r,1); }
 else if(Kind<1.5){ float w=sqrt(K); line_=smoothstep(.13,0,abs(r-w*.9))*(1-K)*(1.2+n); }
-else { float w=E.noise(float3(q*3.1,2))*.5+E.noise(float3(q*8,5))*.25; float k=abs(frac(a/6.2831853*7+w*.55)-.5); line_=smoothstep(.10*(1-r)+.012,0,k)*smoothstep(1,.35,r+w*.3)*(1-K)*1.4; }
+else { float w=E.noise(float3(q*3.1,2))*.5+E.noise(float3(q*8,5))*.25; float k=abs(frac(a/6.2831853*7+w*.55)-.5); line_=smoothstep(.10*(1-r)+.012,0,k)*smoothstep(1,.35,r+w*.3)*(Kind>2.5?(.35+K)*1.6:(1-K)*1.4); }
 OP=saturate(line_)*.25; return c*min(max(line_,0),2)*1.5;''', {'UV': ex(m, 'TextureCoordinate'), 'Tm': ex(m, 'Time'), 'Kind': sp(m, 'Kind', 0), 'K': sp(m, 'K', 0)}, [('OP', F1)]), [('return', P.MP_EMISSIVE_COLOR), ('OP', P.MP_OPACITY)])
 if not want or 'char' in want:
     m = new('M_char', blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True, used_with_skeletal_mesh=True); tp = lambda n, d, s: ex(m, 'TextureSampleParameter2D', -800, 0, parameter_name=n, texture=unreal.load_asset(d), sampler_type=s); ST = unreal.MaterialSamplerType; sc = lambda n, v: ex(m, 'ScalarParameter', parameter_name=n, default_value=v)

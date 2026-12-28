@@ -27,6 +27,8 @@ if 'tex' in what:
         elif n.endswith('_nrm'): t.set_editor_property('compression_settings', C.TC_BC7); t.set_editor_property('srgb', False)
         unreal.log(f'EMBER tex {n} {t.blueprint_get_size_x()} {t.get_editor_property("compression_settings")}')
     EL.save_directory(G + 'Tex', only_if_is_dirty=True)
+for w in what:
+    if w.startswith('audio:'): AT.import_asset_tasks([task(R + 'audio/' + f, G + 'Audio', 'S_' + f[:-4]) for f in sorted(os.listdir(R + 'audio')) if f.startswith(w[6:]) and f.endswith('.ogg')]); EL.save_directory(G + 'Audio', only_if_is_dirty=True) # only some: audio:splash
 if 'audio' in what:
     AT.import_asset_tasks([task(R + 'audio/' + f, G + 'Audio', 'S_' + f[:-4]) for f in sorted(os.listdir(R + 'audio')) if f.endswith('.ogg')]); L = EL.list_assets(G + 'Audio')
     for p in L:
