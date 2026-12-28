@@ -1,0 +1,20 @@
+# the keep: the dragon over it, the fire, the chest
+tap Enter
+wait 3.2
+place 80 -50
+cam -2.0 -0.6
+wait 1.5
+shot k1
+cam -1.2 -0.6
+wait 1
+shot k2
+place 89.6 -64.8
+wait 1
+cam 2.6 .2
+wait .6
+shot k3
+place 66 -14
+cam 0 -0.25
+wait 1
+shot k4
+quit

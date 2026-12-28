@@ -1,0 +1,110 @@
+# the cradle seen floor by floor:  sh unreal/tools/run.sh -EmPlay -EmSave=Cra -EmScript=<this file>
+tap Enter
+wait 3
+flag stelae
+flag ended
+flag odran
+go brow
+wait 6
+at 24.4 36 15.6 -1.57
+wait 2
+say c00
+shot c00_landing
+at 6 36 13.6 -2.6
+cam -2.6 -.35
+wait 2
+say c01
+shot c01_crater
+at 10 36 19.6 -1.5
+wait 1.5
+say c02
+shot c02_casts
+at -3 36 -20 1.57
+wait 1.5
+say c03
+shot c03_north
+at 18.6 27 -7 .5
+wait 1.5
+say c04
+shot c04_quench
+at -21 27 -17 3.14
+wait 1.5
+say c05
+shot c05_bellows
+at 9 27 -22 -1.57
+wait 1.5
+say c06
+shot c06_cast
+at -20.6 27 22 .6
+wait 1.5
+say c07
+shot c07_armoury
+at 12.4 27 6 -1.9
+cam -1.57 -.3
+wait 1.5
+say c08
+shot c08_rim
+do w1
+wait 1
+at 14.4 18 .6 -1.57
+wait 2
+say c09
+shot c09_bridge
+wait 5
+say c10
+shot c10_shade
+wait 2.6
+say c11
+shot c11_burn
+at -22 18 -4 -.6
+wait 1.5
+say c12
+shot c12_mine
+at 10 18 -21.6 -1.57
+wait 1.5
+say c13
+shot c13_mirror
+at 20.4 18 20 1.57
+wait 1.5
+say c14
+shot c14_lock
+do w2
+wait 1
+at -20 9 -10 -.4
+wait 2
+say c15
+shot c15_eggs
+at 14.6 9 .6 -1.57
+cam -1.57 -.25
+wait 1.5
+say c16
+shot c16_neck
+do w3
+wait 1
+at 0 -3 9 3.14
+wait 2.5
+say c17
+shot c17_cradle
+wait 4
+say c18
+shot c18_fight
+wait 3
+say c19
+shot c19
+wait 2
+say c20
+shot c20
+wait 2
+say c21
+shot c21
+wait 2
+say c22
+shot c22
+cam 0 .1
+wait 3
+shot c23
+wait 3
+shot c24
+wait 3
+shot c25
+quit

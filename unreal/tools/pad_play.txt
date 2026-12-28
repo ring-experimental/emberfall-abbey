@@ -1,0 +1,103 @@
+# a pilgrimage from the title with the pad alone, then the pause screen
+wait 2
+tap Gamepad_FaceButton_Bottom
+wait 3
+say begun
+axis Gamepad_LeftY 1
+wait 1.2
+say run
+down Gamepad_FaceButton_Right
+wait .7
+say sprint
+up Gamepad_FaceButton_Right
+axis Gamepad_LeftY 0
+wait .6
+tap Gamepad_FaceButton_Right
+say dback
+wait 1
+axis Gamepad_LeftY 1
+wait .1
+tap Gamepad_FaceButton_Right
+say roll
+axis Gamepad_LeftY 0
+wait 1.5
+axis Gamepad_RightX 1
+wait .5
+axis Gamepad_RightX 0
+wait .1
+say looked
+tap Gamepad_RightShoulder
+say light
+wait 1.6
+tap Gamepad_RightTrigger
+say heavy
+wait 2.2
+down Gamepad_LeftShoulder
+wait .3
+say guardLB
+up Gamepad_LeftShoulder
+wait .2
+down Gamepad_LeftTrigger
+wait .3
+say guardLT
+up Gamepad_LeftTrigger
+wait .3
+tap Gamepad_LeftThumbstick
+wait .3
+say crouch
+tap Gamepad_LeftThumbstick
+tap Gamepad_FaceButton_Left
+wait 1.4
+say red
+tap Gamepad_FaceButton_Top
+wait 1.4
+say blue
+tap Gamepad_DPad_Left
+say flame
+wait 1.6
+tap Gamepad_DPad_Up
+say nova
+wait 2
+tap Gamepad_DPad_Right
+say bless
+wait 2
+shot hud
+place -8 129
+wait .5
+tap Gamepad_RightThumbstick
+wait .1
+say locked
+wait 4
+say fought
+tap Gamepad_Special_Right
+wait .3
+say paused
+shot pause
+tap Gamepad_DPad_Down
+tap Gamepad_FaceButton_Bottom
+wait .2
+tap Gamepad_DPad_Right
+say hard
+tap Gamepad_DPad_Down
+tap Gamepad_DPad_Left
+say volume
+shot set
+tap Gamepad_FaceButton_Right
+tap Gamepad_DPad_Down
+tap Gamepad_FaceButton_Bottom
+wait .2
+shot ctl
+tap Gamepad_FaceButton_Right
+say backB
+tap Gamepad_FaceButton_Right
+wait .3
+say resumed
+tap E
+tap Escape
+wait .2
+say pausedKeys
+shot pausekeys
+tap Escape
+wait .2
+say resumedKeys
+quit

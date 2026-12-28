@@ -1,0 +1,46 @@
+# death in the shaft, coming back, the record, the fall of the bell seen:  sh unreal/tools/run.sh -EmDeep -EmSave=Bel4 -EmScript=<this file>
+tap Enter
+wait 3
+flag stelae
+flag ended
+souls 500
+go bell
+wait 3
+at 8 28 1.8 0
+wait .4
+down W
+wait 1.6
+up W
+say falling
+shot d0
+wait 7
+say back
+at 0 36 14 3.14
+shot d1
+flag b.small
+flag b.b1
+flag b.b2
+flag b.b3
+do fall
+wait 1
+shot f0
+wait 1.5
+shot f1
+wait 1.5
+shot f2
+wait 1.5
+shot f3
+wait 2
+shot f4
+wait 3
+say bottom
+shot f5
+at 0 .1 9.4 3.14
+wait 2
+shot f6
+wait 3
+shot f7
+wait 4
+shot f8
+say fight
+quit
