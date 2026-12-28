@@ -65,7 +65,7 @@ void AEmBelfry::Dress()
 void AEmBelfry::Recall()
 {
 	const bool F = Has(TEXT("fall")); for (auto& Q : Gates) { Q.Want = Q.bBars ? F : Has(Q.Id) || (Q.Id == TEXT("s2") && F); Q.K = Q.Want; MoveGate(Q); } ShowSlab(Bridge, !F); Lid->SetVisibility(!F); for (auto& S : LidS) On(S.Get(), !F); Level = F ? 11.5f : 12.5f; Water->SetWorldLocation(At(0, Level, 0)); Water->SetVisibility(!F); GreatC->SetVisibility(!F);
-	if (F) Great->SetWorldLocationAndRotation(At(2, -.35 + 4.4 * .82, -9.6), EmRot(.62f, .3f, -.5f)); else Great->SetWorldLocationAndRotation(At(0, 36.8, 0), FQuat::Identity); On(GreatS.Get(), F); for (auto& N : Lies) { N.bShut = !Has(N.Id); N.M->SetVisibility(N.bShut); On(N.B.Get(), N.bShut); } if (!Has(TEXT("s5"))) LiftY = float(Ly0); else LiftY = float(LiftY > 20 ? Ly1 : Ly0); LiftTo = LiftY; MoveLift(); FallT = -1; if (G()->Beaten.Contains(TEXT("odran"))) Reveal(); Breaks();
+	if (F) Great->SetWorldLocationAndRotation(At(2, -.35 + 4.4 * .93, -9.6), EmRot(.2f, .3f, -.18f)); else Great->SetWorldLocationAndRotation(At(0, 36.8, 0), FQuat::Identity); On(GreatS.Get(), F); for (auto& N : Lies) { N.bShut = !Has(N.Id); N.M->SetVisibility(N.bShut); On(N.B.Get(), N.bShut); } if (!Has(TEXT("s5"))) LiftY = float(Ly0); else LiftY = float(LiftY > 20 ? Ly1 : Ly0); LiftTo = LiftY; MoveLift(); FallT = -1; if (G()->Beaten.Contains(TEXT("odran"))) Reveal(); Breaks();
 }
 void AEmBelfry::Breaks()
 {

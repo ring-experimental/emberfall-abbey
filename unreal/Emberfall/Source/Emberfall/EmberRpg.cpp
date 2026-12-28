@@ -22,7 +22,7 @@ static const TPair<FName, const TCHAR*> ATTR[] = { { TEXT("vig"), TEXT("생명�
 static const TCHAR* ATTRS[] = { TEXT("최대 체력"), TEXT("최대 스태미나"), TEXT("무기 공격력"), TEXT("기적과 집중력") };
 
 // ---------------------------------------------------------------- the ones who only stand there
-void AEmFolk::Begin(FName Char, const FVector& At, float InYaw, float Scale, FName C) { const FString N = Char.ToString(), P = FString::Printf(TEXT("/Game/Emberfall/Chars/%s/%s/SkeletalMeshes/%s"), *N, *N, *N); Setup(Char, P + TEXT(".") + N, P, .4f, Scale); SetActorLocation(At + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2)); Yaw = Home = InYaw; Play(C, 0); }
+void AEmFolk::Begin(FName Char, const FVector& At, float InYaw, float Scale, FName C) { const FString N = Char.ToString(), P = FString::Printf(TEXT("/Game/Emberfall/Chars/%s/%s/SkeletalMeshes/%s"), *N, *N, *N); Setup(Char, P + TEXT(".") + N, P, .4f, Scale); SetActorLocation(At + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2)); Yaw = Home = InYaw; Play(C, 0, 1, 0, 1); /* over and over, whatever the clip says of itself */ }
 void AEmFolk::Tick(float Dt)
 {
 	if (!Meta || (bStill && T > 0 && GetGameTimeSinceCreation() > 1)) return; if (bStill) { Super::Tick(Dt); return; } if (bFly) { const float A = GetWorld()->GetTimeSeconds() * .11f; SetActorLocation(EmAt(84 + FMath::Cos(A) * 58, 74 + FMath::Sin(A * 2.3f) * 7, -74 + FMath::Sin(A) * 46)); Yaw = FMath::Atan2(-FMath::Sin(A) * 58, FMath::Cos(A) * 46); Super::Tick(Dt); SetActorRotation(FRotator(0, 90 - FMath::RadiansToDegrees(Yaw), 16)); return; }

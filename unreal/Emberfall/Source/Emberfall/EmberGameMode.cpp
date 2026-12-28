@@ -154,9 +154,9 @@ void AEmGameMode::Flame(const FVector& At, float Kk)
 	if (auto* C = UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, N.Get(), P, FRotator(0, FMath::FRand() * 360, 0), FVector(Kk))) { TWeakObjectPtr<UNiagaraComponent> W = C; Later.Add({ .45f, [W] { if (W.IsValid()) W->Deactivate(); } }); }
 }
 void AEmGameMode::Gleam(const FVector& P, float I, float R, float Life, FLinearColor Co) { auto* L = NewObject<UPointLightComponent>(this); L->SetupAttachment(RootComponent); L->SetCastShadows(false); L->RegisterComponent(); L->SetWorldLocation(P); L->SetLightColor(Co); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(I); L->SetAttenuationRadius(R); Gleams.Add({ L, I, Life }); }
-void AEmGameMode::Circle(const FVector& P, float R, float Life, int32 Kind) // 0 a warning drawn on the floor, 1 a ring running outwards, 2 cracks
+void AEmGameMode::Circle(const FVector& P, float R, float Life, int32 Kind, FLinearColor Co) // 0 a warning drawn on the floor, 1 a ring running outwards, 2 cracks
 {
-	auto* Ma = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Emberfall/Mat/M_circle.M_circle")); if (!Ma) return; auto* D = UGameplayStatics::SpawnDecalAtLocation(this, Ma, FVector(160, R * 100, R * 100), P, FRotator(-90, 0, 0)); if (!D) return; auto* M = D->CreateDynamicMaterialInstance(); D->SetFadeScreenSize(.0001f); M->SetScalarParameterValue(TEXT("Kind"), Kind); M->SetScalarParameterValue(TEXT("K"), 0); Circles.Add({ D, M, Life });
+	auto* Ma = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Emberfall/Mat/M_circle.M_circle")); if (!Ma) return; auto* D = UGameplayStatics::SpawnDecalAtLocation(this, Ma, FVector(160, R * 100, R * 100), P, FRotator(-90, 0, 0)); if (!D) return; auto* M = D->CreateDynamicMaterialInstance(); D->SetFadeScreenSize(.0001f); M->SetScalarParameterValue(TEXT("Kind"), Kind); M->SetScalarParameterValue(TEXT("K"), 0); M->SetVectorParameterValue(TEXT("Tint"), Co); Circles.Add({ D, M, Life });
 }
 void AEmGameMode::Wave(const FVector& From, float Yaw, float Len, float Dmg, AEmFoe* By) { FEmWave W; W.From = From; W.Yaw = Yaw; W.Len = Len; W.Dmg = Dmg; W.Owner = By; Waves.Add(W); }
 void AEmGameMode::BossSet() // the curtains hang ready and unseen, so that nothing has to be loaded when the fight begins
