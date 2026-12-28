@@ -2,12 +2,28 @@
 # Export/stages/<n>.glb -> Export/stages/flat/<n>.glb:  python unreal/tools/stage_flat.py [names]
 import array, json, os, struct, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Export', 'stages') + '/'; os.makedirs(R + 'flat', exist_ok=True)
+def shards(d, j, off): # chips the size of a finger that hang in the air where rooms were cut out of the rock (belfry and cradle are one body of stone each; the liner is built of many small ones)
+    A = j['accessors']; B = j['bufferViews']; T = {q['mesh']: q.get('translation', [0, 0, 0]) for q in j['nodes']}; K = {}; up = []; tri = []
+    def find(x):
+        while up[x] != x: up[x] = up[up[x]]; x = up[x]
+        return x
+    for mi, m in enumerate(j['meshes']):
+        p = m['primitives'][0]; a = A[p['attributes']['POSITION']]; v = B[a['bufferView']]; o = off + v.get('byteOffset', 0) + a.get('byteOffset', 0); ia = A[p['indices']]; iv = B[ia['bufferView']]; I = array.array('I', d[off + iv.get('byteOffset', 0) + ia.get('byteOffset', 0):][:ia['count'] * 4]); ids = []
+        for c in range(a['count']):
+            k = tuple(round((x + t) * 200) for x, t in zip(struct.unpack_from('<3f', d, o + c * v['byteStride']), T[mi])); i = K.get(k)
+            if i is None: i = K[k] = len(up); up.append(i)
+            ids.append(i)
+        for t in range(0, len(I), 3): x, y, z = (ids[c] for c in I[t:t + 3]); up[find(x)] = find(y); up[find(y)] = find(z); tri.append((x, mi, t))
+    G = {}; [G.setdefault(find(x), []).append((mi, t)) for x, mi, t in tri]; P = {}; [P.setdefault(find(i), []).append(k) for k, i in K.items()]
+    out = {q for r, l in G.items() if len(l) <= 6 and all(max(x) - min(x) < 80 for x in zip(*P[r])) for q in l}; print(len(G), 'bodies,', sum(len(l) <= 6 for l in G.values()), 'chips,', len(out), 'triangles of chips left out'); return out
 for n in sys.argv[1:] or ('belfry', 'cradle', 'cruise'):
     d = open(f'{R}{n}.glb', 'rb').read(); L = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + L]); off = 28 + L; A = j['accessors']; B = j['bufferViews']; blob = bytearray(); views = []; acc = []; more = tot = 0
-    for m in j['meshes']:
+    loose = shards(d, j, off) if n != 'cruise' else set()
+    for mi, m in enumerate(j['meshes']):
         p = m['primitives'][0]; at = p['attributes']; a = A[at['POSITION']]; v = B[a['bufferView']]; st = v['byteStride']; o = off + v.get('byteOffset', 0) + a.get('byteOffset', 0); co = A[at['COLOR_0']].get('byteOffset', 0); ia = A[p['indices']]; iv = B[ia['bufferView']]
         assert st == 28 and co == 24 and ia['componentType'] == 5125; I = array.array('I', d[off + iv.get('byteOffset', 0) + ia.get('byteOffset', 0):][:ia['count'] * 4]); V = d[o:o + a['count'] * st]; K = {}; out = bytearray(); J = array.array('I')
         for t in range(0, len(I), 3):
+            if (mi, t) in loose: continue
             c3 = [V[c * 28 + 24] for c in I[t:t + 3]]; k = c3[0]
             if len(set(c3)) > 1: r3 = [c for c in c3 if round(c / 50) != 2] or c3; k = max(r3, key=r3.count) # where a wall meets dressed stone the shared corner carries the dressed stone's kind: the wall is what the others say
             for c in I[t:t + 3]:

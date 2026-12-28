@@ -1,14 +1,17 @@
-# Export/* -> /Game/Emberfall. Parts are independent:  meshes | tex | audio
+# Export/* -> /Game/Emberfall. Parts are independent:  meshes [only names] | tex | audio      (world/riev: first smooth_scan.py)
 import unreal, sys, os, json
 R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')) + '/Export/'; G = '/Game/Emberfall/'
 AT = unreal.AssetToolsHelpers.get_asset_tools(); EL = unreal.EditorAssetLibrary; what = sys.argv[1:] or ['meshes', 'tex', 'audio']
 def task(f, dst, name=''):
     t = unreal.AssetImportTask(); t.filename = f; t.destination_path = dst; t.destination_name = name; t.automated = True; t.replace_existing = True; t.save = False; return t
+only = [w for w in what if w not in ('meshes', 'tex', 'audio')]
 if 'meshes' in what:
     for d in ('props', 'weapons', 'world'):
         for f in sorted(os.listdir(R + d)):
             if not f.endswith('.glb'): continue
-            n = f[:-4]; dst = f'{G}{d.capitalize()}/{n}'; AT.import_asset_tasks([task(R + d + '/' + f, dst)]); L = [EL.load_asset(p) for p in EL.list_assets(dst)]; M = [a for a in L if isinstance(a, unreal.StaticMesh)]
+            n = f[:-4]; dst = f'{G}{d.capitalize()}/{n}'; q = f'{R}{d}/smooth/{f}'
+            if only and n not in only: continue
+            AT.import_asset_tasks([task(q if os.path.exists(q) else R + d + '/' + f, dst)]); L = [EL.load_asset(p) for p in EL.list_assets(dst)]; M = [a for a in L if isinstance(a, unreal.StaticMesh)]
             for m in M:
                 b = m.get_bounding_box()
                 if d != 'weapons': s = m.get_editor_property('nanite_settings'); s.enabled = True; m.set_editor_property('nanite_settings', s)
