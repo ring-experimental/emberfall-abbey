@@ -17,3 +17,16 @@ docs/shots
 .env*
 .claude
 .wrangler
+# 언리얼 이식판: 코드와 도구만 올린다. Fab 에셋은 라이선스 때문에 공개 저장소에 올릴 수 없고, 나머지 Content는 unreal/tools로 다시 만든다
+unreal/Export
+unreal/Emberfall/Binaries
+unreal/Emberfall/Intermediate
+unreal/Emberfall/Saved
+unreal/Emberfall/DerivedDataCache
+unreal/Emberfall/Content/*
+!unreal/Emberfall/Content/Emberfall
+unreal/Emberfall/Content/Emberfall/*
+!unreal/Emberfall/Content/Emberfall/Data
+!unreal/Emberfall/Content/Emberfall/Fonts
+# 골렘(Fab) 애니메이션에서 뽑은 움직임이 들어 있다. unreal/tools/data.py가 다시 만든다
+unreal/Emberfall/Content/Emberfall/Data/extra.json

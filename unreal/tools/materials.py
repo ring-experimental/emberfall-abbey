@@ -1,0 +1,164 @@
+# all materials of the abbey -> /Game/Emberfall/Mat. Same recipes as src/world/structures.js and terrain.js, written as HLSL in browser space (metres, Y up).
+import unreal, sys, os
+ML = unreal.MaterialEditingLibrary; EL = unreal.EditorAssetLibrary; AT = unreal.AssetToolsHelpers.get_asset_tools(); D = '/Game/Emberfall/Mat'; T = '/Game/Emberfall/Tex/'; P = unreal.MaterialProperty; want = sys.argv[1:]
+R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+LIB = '''struct Em {
+ float h1(float3 p){ p=frac(p*.1031); p+=dot(p,p.zyx+31.32); return frac((p.x+p.y)*p.z); }
+ float noise(float3 p){ float3 i=floor(p),f=p-i; f=f*f*(3-2*f); return (lerp(lerp(lerp(h1(i),h1(i+float3(1,0,0)),f.x),lerp(h1(i+float3(0,1,0)),h1(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h1(i+float3(0,0,1)),h1(i+float3(1,0,1)),f.x),lerp(h1(i+float3(0,1,1)),h1(i+float3(1,1,1)),f.x),f.y),f.z)*2-1)*.8; }
+ SamplerState S(){ return Material.Wrap_WorldGroupSettings; }
+ float3 tx(Texture2D t,float2 u){ return Texture2DSample(t,S(),u).rgb; }
+ float3 nm(Texture2D t,float2 u){ return UnpackNormalMap(Texture2DSample(t,S(),u)).xyz; }
+ float3 w3(float3 N){ float3 w=pow(abs(N),4); return w/(w.x+w.y+w.z); }
+ float3 tri(Texture2D t,float3 p,float3 w){ return tx(t,p.zy)*w.x+tx(t,p.xz)*w.y+tx(t,p.xy)*w.z; }
+ float3 triN(Texture2D t,float3 p,float3 w,float3 N){ float3 a=nm(t,p.zy),b=nm(t,p.xz),c=nm(t,p.xy); return normalize(float3(N.x,a.y+N.y,a.x+N.z)*w.x+float3(b.x+N.x,N.y,b.y+N.z)*w.y+float3(c.x+N.x,c.y+N.y,N.z)*w.z); }
+} E;
+float3 P=WP.xzy/100, N=normalize(VN.xzy);
+'''
+def new(name, **k):
+    p = f'{D}/{name}'
+    if EL.does_asset_exist(p): EL.delete_asset(p)
+    m = AT.create_asset(name, D, unreal.Material, unreal.MaterialFactoryNew())
+    for a, v in k.items(): m.set_editor_property(a, v)
+    return m
+def ex(m, c, x=-600, y=0, **k):
+    e = ML.create_material_expression(m, getattr(unreal, 'MaterialExpression' + c), x, y)
+    for a, v in k.items(): e.set_editor_property(a, v)
+    return e
+F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3; F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1; F2 = unreal.CustomMaterialOutputType.CMOT_FLOAT2
+def custom(m, code, inputs, outs=(), typ=F3):
+    c = ex(m, 'Custom', -300, 0); c.set_editor_property('output_type', typ); L = []
+    for n in inputs: i = unreal.CustomInput(); i.set_editor_property('input_name', n); L.append(i)
+    c.set_editor_property('inputs', L); O = []
+    for n, t in outs: o = unreal.CustomOutput(); o.set_editor_property('output_name', n); o.set_editor_property('output_type', t); O.append(o)
+    c.set_editor_property('additional_outputs', O); c.set_editor_property('code', code)
+    for k, (n, e) in enumerate(inputs.items()):
+        if not ML.connect_material_expressions(e, '', c, n): unreal.log_error(f'EM {m.get_name()}: input {n} is not connected')
+    return c
+def texo(m, name): return ex(m, 'TextureObject', -900, 0, texture=unreal.load_asset(T + name), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL if name.endswith('_nor') else unreal.MaterialSamplerType.SAMPLERTYPE_MASKS if name.endswith('_arm') or name == 'T_splat' else unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if name.endswith('_nrm') else unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+def world(m): return {'WP': ex(m, 'WorldPosition'), 'VN': ex(m, 'VertexNormalWS')}
+def sets(m, **k):
+    r = {}
+    for a, s in k.items():
+        for q in ('diff', 'arm', 'nor'): r[a + q[0].upper()] = texo(m, f'T_{s}_{q}')
+    return r
+def done(m, c, outs):
+    for n, p in outs: # a node with one output calls it '', one with several calls it 'return'
+        if not ML.connect_material_property(c, n, p) and not (n == 'return' and ML.connect_material_property(c, '', p)): unreal.log_error(f'EM {m.get_name()}: {n} is not connected to {p}')
+    ML.recompile_material(m); EL.save_asset(m.get_path_name()); unreal.log(f'EM material {m.get_name()}')
+STD = [('return', P.MP_BASE_COLOR), ('ON', P.MP_NORMAL), ('RG', P.MP_ROUGHNESS), ('AO', P.MP_AMBIENT_OCCLUSION)]; STDO = [('ON', F3), ('RG', F1), ('AO', F1)]
+nan = dict(two_sided=True, tangent_space_normal=False, used_with_nanite=True, used_with_instanced_static_meshes=True)
+def scan(name, st, scale, detail, avg, tint, moss, dn=.8, macro=None, nrm=None, rot=0, glass=None):
+    if want and 'scan' not in want and name not in want: return
+    m = new('M_' + name, **nan); i = {**world(m), **sets(m, S=st, M='moss')}
+    if macro: i['Mac'] = texo(m, f'T_{macro}_albedo'); i['UV'] = ex(m, 'TextureCoordinate')
+    if nrm: i['Nr'] = texo(m, f'T_{nrm}_nrm')
+    if glass: i['Gl'] = texo(m, 'T_glass_saint')
+    import math; c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); tn = f'float3({tint[0]},{tint[1]},{tint[2]})'
+    code = LIB + 'float3 B=N;\n' + (f'float3 b=E.tx(Nr,UV)*2-1; B=normalize(float3(b.x*{c:.5f}-b.y*{s:.5f},b.z,-(b.x*{s:.5f}+b.y*{c:.5f}))); if(dot(B,N)<0) B=N;\n' if nrm else '') + f'''float3 w=E.w3(N), q=P*{scale}; float3 d=E.tri(SD,q,w), a=E.tri(SA,q,w), tn=E.triN(SN,q,w,N); float3 n=normalize(B+(tn-N)*{dn});
+float3 mac={'E.tx(Mac,UV)*' if macro else ''}{tn}; float3 ma=max(mac,.012); float3 col=ma*lerp(1,d/{avg},{detail}); float r=a.g, ao=a.r;
+''' + (f'''float3 gq=P*.55; float3 gd=E.tri(MD,gq,w), ga=E.tri(MA,gq,w), gn=E.triN(MN,gq,w,N); float gr=ma.g-max(ma.r,ma.b); float ns=E.noise(P*.35)*.5+E.noise(P*1.7)*.25; float k=smoothstep(0,.09,gr+smoothstep(.35,.95,B.y)*.075+(1-ao)*.05+ns*.07-.035)*{moss};
+col=lerp(col,gd*float3(.55,.62,.42),k); n=normalize(lerp(n,gn,k*.7)); r=lerp(r,ga.g,k);
+''' if moss else '') + '''float st=smoothstep(.1,.7,E.noise(P*float3(1.3,.12,1.3))); col*=lerp(1,.72,st*smoothstep(.6,.2,abs(B.y)));
+''' + ('EM=0; float gw=smoothstep(.62,.8,min(mac.r,min(mac.g,mac.b)))*smoothstep(.75,.55,abs(B.y)); float h=lerp(P.x,P.z,smoothstep(.4,.6,abs(N.x))); float3 g=E.tx(Gl,float2(h/2.6,(P.y-26)/4.6)); EM=g*g*float3(1.5,1.25,1.1)*gw*6; col*=1-gw; r=lerp(r,.25,gw);\n' if glass else '') + 'ON=n.xzy; RG=clamp(r,.08,1); AO=ao; return col;'
+    e = custom(m, code, i, STDO + ([('EM', F3)] if glass else [])); done(m, e, STD + ([('EM', P.MP_EMISSIVE_COLOR)] if glass else []))
+scan('riev', 'wall', .38, .85, .1, (1, .97, .93), .75, 1, 'riev'); scan('clois', 'plaster', .55, .9, .1, (.82, .8, .8), 0, 1, 'clois', glass=1); scan('alphage', 'wall', .42, .75, .1, (.92, .88, .84), .7, .9, 'alphage', 'alphage', 90); scan('olav', 'wall', .5, .7, .1, (.92, .88, .84), .6, .8, 'olav', 'olav', 12)
+scan('bally', 'rubble', .3, .6, .4, (1, 1, 1), .6, .8, 'bally'); scan('shell', 'wall', .38, 1, .1, (.12, .11, .1), .7, 1); scan('mend', 'wall', .4, 1, .1, (.115, .1, .085), .7, 1); scan('roof', 'wall', .5, 1, .1, (.09, .085, .08), 1, 1); scan('core', 'cliff', .3, 1, .22, (.062, .078, .092), .8, 1.3)
+if not want or 'rock' in want:
+    m = new('M_mendrock', **nan); i = {**world(m), **sets(m, C='cliff', M='moss')}
+    done(m, custom(m, LIB + '''float3 w=E.w3(N),q=P*.22,q2=P*.5; float3 d=E.tri(CD,q,w),a=E.tri(CA,q,w),g=E.tri(MD,q2,w); float k=smoothstep(.5,.9,N.y+E.noise(P*.45)*.35)*.75, wet=smoothstep(2.6,.3,P.y); float l=dot(d,.33), lg=dot(g,.33);
+float3 c=lerp(lerp(d,l,.45)*float3(.62,.6,.6),lerp(lg,g,.55)*float3(.40,.41,.30),k)*lerp(1,.42,wet); ON=E.triN(CN,q,w,N).xzy; RG=lerp(a.g,.25,wet); AO=a.r; return c;''', i, STDO), STD)
+if not want or 'terrain' in want:
+    m = new('M_terrain', tangent_space_normal=False, used_with_nanite=True); i = {**world(m), **sets(m, G='grass', D='dirt', S='sand', Q='pave', C='cliff'), 'TD': texo(m, 'T_turf_diff'), 'Splat': texo(m, 'T_splat')}
+    done(m, custom(m, LIB + '''struct Pl { float3 d,a,n; };
+#define PLANAR(o,Dt,At,Nt,k1,k2) Pl o; { float2 u=P.xz*k1, v=float2(P.x*.819-P.z*.574,P.x*.574+P.z*.819)*k2; float ww=smoothstep(-.25,.25,nz); o.d=lerp(E.tx(Dt,u),E.tx(Dt,v),ww); o.a=lerp(E.tx(At,u),E.tx(At,v),ww); float3 n1=E.nm(Nt,u); o.n=float3(n1.x,n1.z,n1.y); }
+float nz=E.noise(float3(P.xz*.11,0)); PLANAR(g,GD,GA,GN,.42,.31) PLANAR(d,DD,DA,DN,.5,.37) PLANAR(s0,SD,SA,SN,.3,.21) PLANAR(pv,QD,QA,QN,.42,.42)
+float2 tv=float2(P.x*.819-P.z*.574,P.x*.574+P.z*.819)*.23; float3 tf=lerp(E.tx(TD,P.xz*.3),E.tx(TD,tv),smoothstep(-.25,.25,nz)); float hi=smoothstep(9,11,P.y); Pl s; s.d=lerp(lerp(dot(s0.d,.33),s0.d,.55)*float3(.8,.8,.8),pv.d*float3(.62,.6,.58),hi); s.a=lerp(s0.a,pv.a,hi); s.n=lerp(s0.n,pv.n,hi);
+float3 w=E.w3(N),q2=P*.31,q=P*.085; float3 c2=E.tri(CD,q2,w), c1=E.tri(CD,q,w); float3 rd=lerp(dot(c2,float3(.21,.72,.07)),c2,.3)*lerp(.75,1.35,saturate(dot(c1,.33)*4)); float3 ra=E.tri(CA,q2,w), rn=E.triN(CN,q2,w,N);
+float3 sp=Texture2DSampleLevel(Splat,View.MaterialTextureBilinearClampedSampler,((P.xz-float2(-160,-194))/.5+.5)/769,0).rgb;
+float w0=max(1-sp.r-sp.g-sp.b,0)*(g.a.r*1.4+.15), w1=sp.r*(d.a.r*1.26+.15), w2=sp.g*(ra.r*1.4+.15), w3=sp.b*(s.a.r*1.4+.15); float mx=max(max(w0,w1),max(w2,w3))-.16; float4 k=max(float4(w0,w1,w2,w3)-mx,0); k/=dot(k,1);
+float macro=E.noise(float3(P.xz*.035,3))*.5+.5, mic=E.noise(float3(P.xz*.4,5))*.5+.5, tk=smoothstep(.45,.62,E.noise(float3(P.xz*.075+7,1))*.5+.5); float3 gc=lerp(g.d,tf*1.5,tk)*lerp(float3(.34,.37,.22),float3(.52,.47,.3),macro)*lerp(.75,1.1,mic); float band=smoothstep(-.4,.6,E.noise(P*float3(.03,.42,.03))); rd*=lerp(float3(.62,.6,.58),float3(1,.95,.88),band);
+float shore=smoothstep(2.2,.4,P.y), wet=max(shore,sp.r*smoothstep(.55,.8,mic)*.35); float3 col=(gc*k.x+d.d*float3(.72,.66,.6)*k.y+rd*k.z+s.d*k.w)*lerp(1,.5,wet); float3 n=normalize(float3(N.x+g.n.x,N.y,N.z+g.n.z)*k.x+float3(N.x+d.n.x,N.y,N.z+d.n.z)*k.y+rn*k.z+float3(N.x+s.n.x,N.y,N.z+s.n.z)*k.w);
+ON=normalize(lerp(n,N,wet*.6)).xzy; RG=clamp(lerp(g.a.g*k.x+d.a.g*k.y+ra.g*k.z+s.a.g*k.w,.22,wet),.05,1); AO=dot(float4(g.a.r,d.a.r,ra.r,s.a.r),k); return col;''', i, STDO), STD)
+if not want or 'sea' in want:
+    m = new('M_sea', shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER, tangent_space_normal=False); tm = ex(m, 'Time')
+    e = custom(m, LIB.replace('N=normalize(VN.xzy);', 'N=float3(0,1,0);') + '''float2 g=0; float t=Tm; for(int i=0;i<7;i++){ float a=i*2.4+.6, f=.35*pow(1.72,i); float2 d=float2(cos(a),sin(a)); float ph=dot(P.xz,d)*f+t*sqrt(f*9.8)*.55+E.noise(float3(P.xz*f*.23,i))*2.2; g+=d*cos(ph)*.045; }
+float far=saturate(length(WP-Cam)/30000); g*=lerp(1,.35,far); ON=normalize(float3(-g.x,1,-g.y)).xzy; RG=lerp(.07,.18,far); float cr=smoothstep(.10,.2,length(g)); SC=float3(.0022,.0030,.0030); AB=float3(.0062,.0030,.0024); return .02+cr*.02;''', {'WP': ex(m, 'WorldPosition'), 'Tm': tm, 'Cam': ex(m, 'CameraPositionWS')}, [('ON', F3), ('RG', F1), ('SC', F3), ('AB', F3)])
+    w = ex(m, 'SingleLayerWaterMaterialOutput', 0, 400); ok = [any(ML.connect_material_expressions(e, a, w, n) for n in N) for a, N in (('SC', ('ScatteringCoefficients', 'Scattering Coefficients', 'Scattering Coefficients (1/cm)')), ('AB', ('AbsorptionCoefficients', 'Absorption Coefficients', 'Absorption Coefficients (1/cm)')))]; unreal.log(f'EM water {ok} {ML.get_material_expression_input_names(w)}'); done(m, e, [('return', P.MP_BASE_COLOR), ('ON', P.MP_NORMAL), ('RG', P.MP_ROUGHNESS)])
+if not want or 'sky' in want:
+    m = new('M_sky', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+    if not EL.does_asset_exist(T + 'T_sky'):
+        k = unreal.AssetImportTask(); k.filename = R + '/Export/sky.exr'; k.destination_path = T.rstrip('/'); k.destination_name = 'T_sky'; k.automated = True; k.save = True; AT.import_asset_tasks([k]); got = [str(p) for p in k.imported_object_paths]; unreal.log(f'EM sky picture {got}')
+        if not EL.does_asset_exist(T + 'T_sky'): EL.rename_asset(got[0].split('.')[0], T + 'T_sky')
+        x = unreal.load_asset(T + 'T_sky'); x.set_editor_property('address_y', unreal.TextureAddress.TA_CLAMP); x.set_editor_property('srgb', False); EL.save_loaded_asset(x)
+    e = custom(m, ('''float3 d=normalize(WP-Cam).xzy; float2 u=float2(atan2(d.z,d.x)/6.2831853+.5+SHIFT, .5-asin(clamp(max(d.y,.004),-1,1))/3.14159265); float3 c=Texture2DSampleLevel(Sky,Material.Wrap_WorldGroupSettings,u,0).rgb; return min(c,60)*K''' + os.environ.get('SKYDBG', '') + ';').replace('SHIFT', '__SHIFT__'.replace('__SHIFT__', str(float(os.environ.get('SKYSHIFT', '0'))))), {'WP': ex(m, 'WorldPosition'), 'Cam': ex(m, 'CameraPositionWS'), 'Sky': ex(m, 'TextureObject', texture=unreal.load_asset(T + 'T_sky'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), 'K': ex(m, 'ScalarParameter', parameter_name='Bright', default_value=1.0)}); done(m, e, [('return', P.MP_EMISSIVE_COLOR)])
+if not want or 'fx' in want:
+    cd = lambda m: ex(m, 'PerInstanceCustomData3Vector', -500, 0, data_index=0); ca = lambda m: ex(m, 'PerInstanceCustomData', -500, 200, data_index=3)
+    m = new('M_FxGlow', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_instanced_static_meshes=True); done(m, custom(m, 'return C*18;', {'C': cd(m)}), [('return', P.MP_EMISSIVE_COLOR)])
+    m = new('M_FxWet', used_with_instanced_static_meshes=True); done(m, custom(m, 'RG=.22; return C;', {'C': cd(m)}, [('RG', F1)]), [('return', P.MP_BASE_COLOR), ('RG', P.MP_ROUGHNESS)])
+    m = new('M_FxDust', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, used_with_instanced_static_meshes=True, two_sided=True, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL); done(m, custom(m, LIB.replace('float3 P=WP.xzy/100, N=normalize(VN.xzy);', '') + 'float2 q=UV*2-1; float r=length(q); float n=E.noise(float3(UV*5,C.x*30+A))*.5+E.noise(float3(UV*11,A*3))*.25; OP=saturate(1-r-n*.45)*saturate(A)*.9; OP*=OP>0; return C;', {'C': cd(m), 'A': ca(m), 'UV': ex(m, 'TextureCoordinate')}, [('OP', F1)]), [('return', P.MP_BASE_COLOR), ('OP', P.MP_OPACITY)])
+    m = new('M_flame', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_instanced_static_meshes=True); done(m, custom(m, 'float h=saturate((WP.z-OP.z)*.18+.5); return lerp(float3(1,.42,.09),float3(1,.75,.38),1-h)*22;', {'WP': ex(m, 'WorldPosition'), 'OP': ex(m, 'ObjectPositionWS')}), [('return', P.MP_EMISSIVE_COLOR)])
+    m = new('M_hidden', used_with_skeletal_mesh=True, blend_mode=unreal.BlendMode.BLEND_MASKED); done(m, custom(m, 'return 0;', {}, typ=F1), [('return', P.MP_OPACITY_MASK)])
+    m = new('M_overlay', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_skeletal_mesh=True); done(m, custom(m, 'float f=pow(1-saturate(dot(normalize(V),normalize(N))),2); OP=saturate(Flash*(.35+f)*.8+Glow*f); return float3(1,.55,.35)*Flash*1.1+GlowColor.rgb*Glow*f*1.7;', {'V': ex(m, 'CameraVectorWS'), 'N': ex(m, 'VertexNormalWS'), 'Flash': ex(m, 'ScalarParameter', parameter_name='Flash', default_value=0), 'Glow': ex(m, 'ScalarParameter', parameter_name='Glow', default_value=0), 'GlowColor': ex(m, 'VectorParameter', parameter_name='GlowColor')}, [('OP', F1)]), [('return', P.MP_EMISSIVE_COLOR), ('OP', P.MP_OPACITY)])
+if not want or 'boss' in want: # the curtain of fire at the doors of an arena, and what is drawn on its floor
+    NL = LIB.replace('float3 P=WP.xzy/100, N=normalize(VN.xzy);', ''); sp = lambda m, n, v: ex(m, 'ScalarParameter', parameter_name=n, default_value=v)
+    m = new('M_veil', blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+    done(m, custom(m, NL + 'float y=(WP.z-OP.z)/100+1.8, x=(WP.y-OP.y)/100; float h=y/2.7; float n1=E.noise(float3(x*.9,y*.55-Tm*1.0,Tm*.2)), n2=E.noise(float3(x*2.4,y*1.2-Tm*2.1,3)), n3=E.noise(float3(x*6,y*2.8-Tm*3.4,7)); float s=smoothstep(-.3,.85,n1+n2*.5+.5-h*1.15); float e=smoothstep(1.65,1.35,abs(x)); float v=s*(n3*.5+.75)*e*On; return lerp(float3(1,.16,.02),float3(1,.55,.16),saturate(v*1.3))*v*(v*1.6+.35)*.75;', {'WP': ex(m, 'WorldPosition'), 'OP': ex(m, 'ObjectPositionWS'), 'Tm': ex(m, 'Time'), 'On': sp(m, 'On', 1)}), [('return', P.MP_EMISSIVE_COLOR)])
+    m = new('M_circle', material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT)
+    done(m, custom(m, NL + '''float2 q=UV*2-1; float r=length(q), a=atan2(q.y,q.x); float line_=0, n=E.noise(float3(q*7,Tm*.6)); float3 c=float3(3.6,.95,.14);
+if(Kind<.5){ float g=saturate(K/.3), f=saturate((1-K)/.12); float t=a+Tm*.5; line_=smoothstep(.022,.006,abs(r-.965*g))+smoothstep(.014,.004,abs(r-.86*g))*.8; float sp_=frac(t/6.2831853*24); line_+=smoothstep(.12,.05,abs(sp_-.5))*step(.875*g,r)*step(r,.95*g); float2 u=float2(cos(t),sin(t))*r; float st=1; for(int i=0;i<3;i++){ float b=i*2.0943951; float d=dot(u,float2(cos(b),sin(b))); st=min(st,abs(d-.42*g)); st=min(st,abs(d+.42*g)); } line_+=smoothstep(.014,.003,st)*step(r,.84*g)*.8; line_=line_*(1+n)+smoothstep(1,.2,r)*.10*K; line_*=f*step(r,1); }
+else if(Kind<1.5){ float w=sqrt(K); line_=smoothstep(.13,0,abs(r-w*.9))*(1-K)*(1.2+n); }
+else { float w=E.noise(float3(q*3.1,2))*.5+E.noise(float3(q*8,5))*.25; float k=abs(frac(a/6.2831853*7+w*.55)-.5); line_=smoothstep(.10*(1-r)+.012,0,k)*smoothstep(1,.35,r+w*.3)*(1-K)*1.4; }
+OP=saturate(line_)*.25; return c*min(max(line_,0),2)*1.5;''', {'UV': ex(m, 'TextureCoordinate'), 'Tm': ex(m, 'Time'), 'Kind': sp(m, 'Kind', 0), 'K': sp(m, 'K', 0)}, [('OP', F1)]), [('return', P.MP_EMISSIVE_COLOR), ('OP', P.MP_OPACITY)])
+if not want or 'char' in want:
+    m = new('M_char', blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True, used_with_skeletal_mesh=True); tp = lambda n, d, s: ex(m, 'TextureSampleParameter2D', -800, 0, parameter_name=n, texture=unreal.load_asset(d), sampler_type=s); ST = unreal.MaterialSamplerType; sc = lambda n, v: ex(m, 'ScalarParameter', parameter_name=n, default_value=v)
+    c = tp('Color', '/Engine/EngineMaterials/DefaultDiffuse', ST.SAMPLERTYPE_COLOR); n = tp('Normal', '/Engine/EngineMaterials/DefaultNormal', ST.SAMPLERTYPE_NORMAL); o = tp('Orm', '/Engine/EngineMaterials/DefaultDiffuse', ST.SAMPLERTYPE_COLOR)
+    o.set_editor_property('texture', unreal.load_asset('/InterchangeAssets/gltf/Textures/T_White_Linear') or o.get_editor_property('texture')); o.set_editor_property('sampler_type', ST.SAMPLERTYPE_LINEAR_COLOR)
+    e = custom(m, LIB.replace('float3 P=WP.xzy/100, N=normalize(VN.xzy);', '') + 'float3 q=PS*.09; float d=E.noise(q)*.5+E.noise(q*2.7)*.3+.5; float D=Dissolve*1.35; MK=(A>.4||Solid>.5) && d>D-.15 ? 1 : 0; float ed=Dissolve>0? smoothstep(.12,0,d-D+.1):0; EM=float3(1,.28,.05)*ed*40; RG=clamp(O.g*Rough,.12,1); MT=O.b*Metal; return C*Tint.rgb;', {'C': c, 'A': ex(m, 'ScalarParameter', parameter_name='_', default_value=1), 'O': o, 'PS': ex(m, 'LocalPosition'), 'Dissolve': sc('Dissolve', 0), 'Solid': sc('Solid', 1), 'Rough': sc('Rough', 1), 'Metal': sc('Metal', 1), 'Tint': ex(m, 'VectorParameter', parameter_name='Tint', default_value=unreal.LinearColor(1, 1, 1, 1))}, [('MK', F1), ('EM', F3), ('RG', F1), ('MT', F1)])
+    ML.connect_material_expressions(c, 'A', e, 'A'); ML.connect_material_property(n, 'RGB', P.MP_NORMAL); done(m, e, [('return', P.MP_BASE_COLOR), ('MK', P.MP_OPACITY_MASK), ('EM', P.MP_EMISSIVE_COLOR), ('RG', P.MP_ROUGHNESS), ('MT', P.MP_METALLIC)])
+    for who in sorted(os.listdir(R + '/Emberfall/Content/Emberfall/Chars')):
+        for p in EL.list_assets('/Game/Emberfall/Chars/' + who):
+            sk = EL.load_asset(p.split('.')[0]) if '/SkeletalMeshes/' in p and p.split('.')[-1] == who else None
+            if not isinstance(sk, unreal.SkeletalMesh): continue
+            L = list(sk.materials)
+            for k, s in enumerate(L):
+                a = s.material_interface; b = a.get_editor_property('parent').get_name() if a and isinstance(a, unreal.MaterialInstanceConstant) else ''
+                if not b or a.get_name().startswith('MC_'): continue
+                nme = f'MC_{who}_{k}'; q = f'{D}/{nme}'
+                if EL.does_asset_exist(q): EL.delete_asset(q)
+                y = AT.create_asset(nme, D, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(y, m)
+                g = lambda t: ML.get_material_instance_texture_parameter_value(a, t); f = lambda t: ML.get_material_instance_scalar_parameter_value(a, t); ML.set_material_instance_texture_parameter_value(y, 'Color', g('BaseColorTexture')); ML.set_material_instance_texture_parameter_value(y, 'Normal', g('NormalTexture')); ML.set_material_instance_texture_parameter_value(y, 'Orm', g('MetallicRoughnessTexture')); ML.set_material_instance_scalar_parameter_value(y, 'Rough', f('RoughnessFactor')); ML.set_material_instance_scalar_parameter_value(y, 'Metal', f('MetallicFactor')); col = ML.get_material_instance_vector_parameter_value(a, 'BaseColorFactor'); ML.set_material_instance_vector_parameter_value(y, 'Tint', col); solid = 'Opaque' in b; ML.set_material_instance_scalar_parameter_value(y, 'Solid', 1 if solid else 0); ghost = 'Blend' in b and col.a < .05
+                if ghost: y = unreal.load_asset(D + '/M_hidden')
+                s.material_interface = y; L[k] = s; unreal.log(f'EM char {who} {k} {s.material_slot_name} {b}{" hidden" if ghost else ""}')
+            sk.set_editor_property('materials', L); EL.save_loaded_asset(sk)
+    EL.save_directory(D, only_if_is_dirty=True)
+if not want or 'prop' in want: # things that stand around: the imported pictures on a material that instances and Nanite may use
+    ST = unreal.MaterialSamplerType; W = '/InterchangeAssets/gltf/Textures/T_White_Linear'
+    def prop(name, body, cut=False, moss=False):
+        m = new(name, two_sided=True, used_with_nanite=True, used_with_instanced_static_meshes=True, blend_mode=unreal.BlendMode.BLEND_MASKED if cut else unreal.BlendMode.BLEND_OPAQUE)
+        tp = lambda n, d, s: ex(m, 'TextureSampleParameter2D', -800, 0, parameter_name=n, texture=unreal.load_asset(d), sampler_type=s); c = tp('Color', '/Engine/EngineMaterials/DefaultDiffuse', ST.SAMPLERTYPE_COLOR); n = tp('Normal', '/Engine/EngineMaterials/DefaultNormal', ST.SAMPLERTYPE_NORMAL); o = tp('Orm', W, ST.SAMPLERTYPE_LINEAR_COLOR); sc = lambda n, v: ex(m, 'ScalarParameter', parameter_name=n, default_value=v)
+        e = custom(m, (LIB if moss else '') + 'RG=clamp(O.g*Rough,.08,1); MT=O.b*Metal; MK=A; ' + body, {'C': c, 'A': c, 'O': o, 'Rough': sc('Rough', 1), 'Metal': sc('Metal', 1), 'Tint': ex(m, 'VectorParameter', parameter_name='Tint', default_value=unreal.LinearColor(1, 1, 1, 1)), **({**world(m), 'MD': texo(m, 'T_moss_diff')} if moss else {})}, [('RG', F1), ('MT', F1), ('MK', F1)])
+        ML.connect_material_expressions(c, 'A', e, 'A'); ML.connect_material_property(n, 'RGB', P.MP_NORMAL); done(m, e, [('return', P.MP_BASE_COLOR), ('RG', P.MP_ROUGHNESS), ('MT', P.MP_METALLIC)] + ([('MK', P.MP_OPACITY_MASK)] if cut else [])); return m
+    rock = 'float3 c=C*Tint.rgb, g=E.tri(MD,P*{q},E.w3(N)); float l=dot(c,.33), lg=dot(g,.33); float k={k}; float wet=smoothstep(2.6,.3,P.y); RG=lerp(RG,.25,wet); return lerp(lerp(c,l,{d})*{t},lerp(lg,g,.55)*float3(.42,.43,.31),k)*lerp(1,.42,wet);'
+    PP = {'plain': prop('M_prop', 'return C*Tint.rgb;'), 'cut': prop('M_propcut', 'return C*Tint.rgb;', cut=True), 'rock': prop('M_proprock', rock.format(q='.5', k='smoothstep(.5,.9,N.y+E.noise(P*.45)*.35)*.75', d='.45', t='float3(.62,.6,.6)'), moss=True), 'grave': prop('M_propgrave', rock.format(q='.9', k='smoothstep(.45,.95,N.y*.8+E.noise(P*2.1)*.4+.12)*.7', d='.35', t='.62'), moss=True)}
+    import re
+    for d in ('Props', 'Weapons'):
+        for path in EL.list_assets('/Game/Emberfall/' + d):
+            if '/StaticMeshes/' not in path: continue
+            sm = EL.load_asset(path.split('.')[0]); kind = path.split('/')[4]
+            for k, s in enumerate(sm.static_materials):
+                a = s.material_interface
+                if not isinstance(a, unreal.MaterialInstanceConstant) : continue
+                if a.get_name().startswith('MP_'):
+                    if kind == 'highcross': ML.set_material_instance_vector_parameter_value(a, 'Tint', unreal.LinearColor(.17, .16, .145, 1)); EL.save_loaded_asset(a)
+                    continue
+                b = a.get_editor_property('parent').get_name(); q = 'cut' if 'Mask' in b or 'Blend' in b else 'rock' if re.match('cliff|crag|rocks|boulder|mossrock', kind) else 'grave' if re.match('grave|cross|highcross|menhir|mourner|statue|effigy|niche', kind) else 'plain'; nme = f'MP_{kind}_{a.get_name()}'; y = unreal.load_asset(f'{D}/{nme}') if EL.does_asset_exist(f'{D}/{nme}') else AT.create_asset(nme, D, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(y, PP[q])
+                for t, u in (('Color', 'BaseColorTexture'), ('Normal', 'NormalTexture'), ('Orm', 'MetallicRoughnessTexture')):
+                    x = ML.get_material_instance_texture_parameter_value(a, u)
+                    if x: ML.set_material_instance_texture_parameter_value(y, t, x)
+                for t, u in (('Rough', 'RoughnessFactor'), ('Metal', 'MetallicFactor')): ML.set_material_instance_scalar_parameter_value(y, t, ML.get_material_instance_scalar_parameter_value(a, u))
+                ML.set_material_instance_vector_parameter_value(y, 'Tint', ML.get_material_instance_vector_parameter_value(a, 'BaseColorFactor') if kind != 'highcross' else unreal.LinearColor(.17, .16, .145, 1)); sm.set_material(k, y); unreal.log(f'EM prop {kind} {a.get_name()} {b} -> {q}')
+            EL.save_loaded_asset(sm)
+    for n, src, v in (('grass', 'Grass_01/mi_Grass_01_01', dict(AlbedoBrightness=.42, Desaturation=.12, **{'Subsurface Brightness': 1.1})), ('fern', 'Fern_01/mi_Fern_01_01', dict(AlbedoBrightness=.5, **{'Subsurface Brightness': 1.2}))):
+        nme = 'MG_' + n; EL.does_asset_exist(f'{D}/{nme}') and EL.delete_asset(f'{D}/{nme}'); y = AT.create_asset(nme, D, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(y, unreal.load_asset('/Game/RuinedCrypt/Foliage/' + src)); [ML.set_material_instance_scalar_parameter_value(y, a, b) for a, b in v.items()]
+    EL.save_directory(D, only_if_is_dirty=True)
+unreal.log('EM materials done')
