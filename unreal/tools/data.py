@@ -26,6 +26,13 @@ if os.path.exists(R + '/Export/anim/lunge.json'):
             if m.get('clip') != 'thrust': continue
             m.update(clip='lunge', win=[[.44, .64]], tr=.38, ln=[.38, .6, m['ln'][2]] if m['ln'][2] < 1.5 else [.32, .64, m['ln'][2]])
             if 'chain' in m: m['chain'][0] = 1.2
+# their swing (lunge.py, sweep) in place of the twirl 'spin': level cuts .46-.70 and 1.06-1.28. The blade itself strikes now, no longer a wedge in front of them, and may do so twice: each cut is lighter
+if os.path.exists(R + '/Export/anim/sweep.json'):
+    q = json.load(open(R + '/Export/anim/sweep.json'))['clip']
+    for n in ('guard', 'captain', 'harpooner'): c[n]['clips']['sweep'] = dict(q); g['HOLD'][n + ':sweep'] = .38; g['LAG'][n + ':sweep'] = .04
+    for e in g['ENEMIES'].values():
+        for m in e.get('moves', []):
+            if m.get('clip') == 'spin' and e['char'] in ('guard', 'captain', 'harpooner'): m.pop('arc', None); m.update(clip='sweep', win=[[.46, .7], [1.06, 1.28]], tr=.4, m=round(m['m'] * .8, 2), ln=[.42, .68, m['ln'][2]], end=1.9)
 json.dump(g, open(O + 'game.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); json.dump(c, open(O + 'chars.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from layout_fix import layout; L = layout(D + 'layout.json'); json.dump({'shrines': L['source']['shrines'], 'chests': L['source']['chests']}, open(O + 'places.json', 'w'))
 P = json.load(open(D + 'golem_probe.json')); name = {'idle': 'idle1', 'walk': 'walkF', 'run': 'jogF', 'left': 'walkL', 'right': 'walkR', 'back': 'walkB', 'hit': 'gethit1', 'hit2': 'gethit3', 'guardbreak': 'gethit2', 'death': 'death2', 'death2': 'death3', **{f'attack{i}': f'attack{i}' for i in range(1, 6)}}
