@@ -36,6 +36,14 @@ CC-BY 저작물은 크기·재질·폴리곤 수·뼈대·길이·음량을 조�
 | Candles | thegraphicsgeek | CC-BY 4.0 | https://sketchfab.com/3d-models/92bb9f59fd9046b1beb9dca6b21489e2 |
 | Candlestands | soidev | CC-BY 4.0 | https://sketchfab.com/3d-models/aaab7dad8d8c4d44a4f4a2645a321eaf |
 | Medieval Candelabra (Free Download) | neversleep | CC-BY 4.0 | https://sketchfab.com/3d-models/a3467b35348244b6a26897d46f218f86 |
+| Deep One (언리얼 판) | coremort | CC-BY 4.0 | https://sketchfab.com/3d-models/a71d657f33c04d4f8be403cf019c380e |
+| The Diver (언리얼 판) | amt16 | CC-BY 4.0 | https://sketchfab.com/3d-models/cf096d52e26a4ed397e13c7ccbd52f6b |
+| Humanoid robot steampunky (언리얼 판) | amzarraif99 | CC-BY 4.0 | https://sketchfab.com/3d-models/577a6f0543554473ab4f825eb8374d17 |
+| Diver guy... (언리얼 판) | VincentDecc | CC-BY 4.0 | https://sketchfab.com/3d-models/48a6cb8ec85c4282a972b7024ab796b1 |
+| Mannequin@Idle (언리얼 판) | LazyBreakdown | CC-BY 4.0 | https://sketchfab.com/3d-models/50d43c5fca9f410e8ccb94be5a0bae33 |
+| Day 196: Early diving suit (1878) - 1scanaday (언리얼 판) | edemaistre | CC-BY 4.0 | https://sketchfab.com/3d-models/f3e8c4153ef64788a5f13174495e0ac4 |
+| Steampunk Robot (언리얼 판) | benedict416 | CC-BY 4.0 | https://sketchfab.com/3d-models/dd1da8b32b0b43ad8c4060c86dc8d93c |
+| Victorian Vampire (언리얼 판) | QueenRose | CC-BY 4.0 | https://sketchfab.com/3d-models/668e21f076f047f7a1f21b18691f16ba |
 
 ## Poly Haven (CC0)
 

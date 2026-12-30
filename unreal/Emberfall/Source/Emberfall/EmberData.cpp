@@ -97,6 +97,6 @@ const FEmData& FEmData::Get()
 }
 float FEmData::WeaponLen(const FString& M)
 {
-	static const TMap<FString, float> L = { {TEXT("estoc"), 1.02f}, {TEXT("hammer"), .8f}, {TEXT("mace"), .68f}, {TEXT("lordblade"), .95f}, {TEXT("bastard"), 1.18f}, {TEXT("shortsword"), .72f}, {TEXT("maul"), 1.15f}, {TEXT("falchion"), .72f}, {TEXT("rustsword"), .88f}, {TEXT("spear"), 1.75f}, {TEXT("claw"), .28f}, {TEXT("golemhammer"), .55f}, {TEXT("stelaesword"), 3.62f}, {TEXT("odranmaul"), 1.3f}, {TEXT("obsidian"), .97f}, {TEXT("hotmaul"), 1.3f}, {TEXT("fang"), 1.2f}, {TEXT("troll"), 1.4f} };
+	static const TMap<FString, float> L = { {TEXT("estoc"), 1.02f}, {TEXT("hammer"), .8f}, {TEXT("mace"), .68f}, {TEXT("lordblade"), .95f}, {TEXT("bastard"), 1.18f}, {TEXT("shortsword"), .72f}, {TEXT("maul"), 1.15f}, {TEXT("falchion"), .72f}, {TEXT("rustsword"), .88f}, {TEXT("spear"), 1.75f}, {TEXT("claw"), .28f}, {TEXT("wrench"), .72f}, {TEXT("signallamp"), .68f}, {TEXT("dollarm"), .68f}, {TEXT("harpoon"), 1.75f}, {TEXT("anchor"), 1.15f}, {TEXT("piston"), 1.15f}, {TEXT("baton"), 1.18f}, {TEXT("golemhammer"), .55f}, {TEXT("stelaesword"), 3.62f}, {TEXT("odranmaul"), 1.3f}, {TEXT("obsidian"), .97f}, {TEXT("hotmaul"), 1.3f}, {TEXT("fang"), 1.2f}, {TEXT("troll"), 1.4f} };
 	const float* P = L.Find(M); return P ? *P : 1.f;
 }
