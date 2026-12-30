@@ -1,0 +1,37 @@
+# the stages beyond the abbey through the renderer of the telephone
+wait 5
+go bell
+wait 5
+calm
+shot bell
+load bell
+go deep
+wait 4
+calm
+shot deep
+load deep
+go brow
+wait 5
+calm
+shot brow
+load brow
+go cradle
+wait 4
+calm
+shot cradle
+load cradle
+go aft
+wait 5
+calm
+shot aft
+load aft
+go salon
+wait 4
+calm
+shot salon
+load salon
+go halo
+wait 4
+calm
+shot halo
+quit

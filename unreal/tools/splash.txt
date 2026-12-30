@@ -1,0 +1,13 @@
+# the first picture: ... run.sh -EmSplash [-EmTouch] -EmScript=<full path>
+wait .35
+shot sp0
+wait 1.6
+shot sp1
+wait 1.9
+shot sp2
+wait .7
+shot sp3
+wait 1.4
+shot sp4
+wait .2
+quit

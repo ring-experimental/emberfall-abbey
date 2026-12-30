@@ -41,11 +41,12 @@ static const TArray<FEmBind>& Binds()
 		{EKey::Flame, {EKeys::One, EKeys::Gamepad_DPad_Left}}, {EKey::Nova, {EKeys::Two, EKeys::Gamepad_DPad_Up}}, {EKey::Bless, {EKeys::Three, EKeys::Gamepad_DPad_Right}}, {EKey::Use, {EKeys::E, EKeys::Gamepad_FaceButton_Bottom}}, {EKey::Swap, {EKeys::X, EKeys::Gamepad_DPad_Down}}, {EKey::Leap, {EKeys::V}} }; return M;
 }
 static FVector2D Dead(float X, float Y, float D) { const float L = FMath::Sqrt(X * X + Y * Y); return L < D ? FVector2D::ZeroVector : FVector2D(X, Y) * FMath::Min(1.f, (L - D) / (.96f - D)) / L; }
-void AEmPilgrim::Swallow() { auto* C = Cast<APlayerController>(GetController()); if (!C) return; RollT = -1; Buf = NAME_None; for (auto& M : Binds()) for (auto& K : M.Value) if (C->IsInputKeyDown(K) || C->WasInputKeyJustPressed(K)) Lost.Add(K); if (C->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right)) Lost.Add(EKeys::Gamepad_FaceButton_Right); } // what closed a menu does nothing more until it is let go
-void AEmPilgrim::Rumble(float K, float Time) { if (!bPad || !G() || !G()->Opt.bRumble) return; if (auto* C = Cast<APlayerController>(GetController())) { Rumbles++; C->PlayDynamicForceFeedback(FMath::Clamp(K, 0.f, 1.f), Time, true, true, true, true); } }
+FString AEmPilgrim::Glassy(const FString& Key) const { if (G() && G()->Tch.bOn) { const FString Na = EmTouchText(Key); if (!Na.IsEmpty()) return Na; } return Key; }
+void AEmPilgrim::Swallow() { if (G()) G()->Tch.Swallow(); auto* C = Cast<APlayerController>(GetController()); if (!C) return; RollT = -1; Buf = NAME_None; for (auto& M : Binds()) for (auto& K : M.Value) if (C->IsInputKeyDown(K) || C->WasInputKeyJustPressed(K)) Lost.Add(K); if (C->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right)) Lost.Add(EKeys::Gamepad_FaceButton_Right); } // what closed a menu does nothing more until it is let go
+void AEmPilgrim::Rumble(float K, float Time) { if (!G() || !(bPad || G()->Tch.bOn) || !G()->Opt.bRumble) return; if (auto* C = Cast<APlayerController>(GetController())) { Rumbles++; C->PlayDynamicForceFeedback(FMath::Clamp(K, 0.f, 1.f), Time, true, true, true, true); } }
 void AEmPilgrim::ReadKeys()
 {
-	if (bBot) return; In = FEmInput(); auto* C = Cast<APlayerController>(GetController()); auto* Gm = G(); if (!C || !C->PlayerInput || !Gm) return; if (Gm->Scr != EScr::Play) { Swallow(); return; }
+	if (bBot) return; In = FEmInput(); auto* C = Cast<APlayerController>(GetController()); auto* Gm = G(); if (!C || !C->PlayerInput || !Gm) return; Gm->Fingers(); if (Gm->Scr != EScr::Play) { Swallow(); return; }
 	for (auto It = Lost.CreateIterator(); It; ++It) if (!C->IsInputKeyDown(*It) && !C->WasInputKeyJustPressed(*It)) It.RemoveCurrent(); auto D = [&](const FKey& K) { return !Lost.Contains(K) && C->IsInputKeyDown(K); }; auto P = [&](const FKey& K) { return !Lost.Contains(K) && C->WasInputKeyJustPressed(K); }; const float Dt = FMath::Min(.1f, float(FApp::GetDeltaTime())), Inv2 = Gm->Opt.bInvY ? -1 : 1;
 	In.Move = FVector2D((D(EKeys::D) ? 1 : 0) - (D(EKeys::A) ? 1 : 0), (D(EKeys::W) ? 1 : 0) - (D(EKeys::S) ? 1 : 0)); if (In.Move.Size() > 1) In.Move.Normalize();
 	float Mx = 0, My = 0; C->GetInputMouseDelta(Mx, My); In.Look = FVector2D(Mx, My * Inv2) * .042f * Gm->Opt.Mouse; // radians for the usual mouse
@@ -53,6 +54,12 @@ void AEmPilgrim::ReadKeys()
 	if (!Rs.IsZero()) In.Look += FVector2D(Rs.X * 3.1f, Rs.Y * Inv2 * 2.f) * FMath::Pow(Rs.Size(), .9) * Dt * Gm->Opt.Pad; if (FMath::Abs(Rs.X) > .62f && FMath::Abs(RxWas) <= .62f) In.Flick = FMath::Sign(Rs.X); RxWas = Rs.X;
 	for (auto& M : Binds()) for (auto& K : M.Value) { In.Down[int(M.Key)] |= D(K); In.Pressed[int(M.Key)] |= P(K); }
 	if (Gm->CanLeap()) { In.Pressed[int(EKey::Leap)] |= P(EKeys::Gamepad_LeftTrigger); if (D(EKeys::Gamepad_LeftTrigger) && !D(EKeys::RightMouseButton) && !D(EKeys::Gamepad_LeftShoulder)) In.Down[int(EKey::Guard)] = In.Pressed[int(EKey::Guard)] = false; } const bool bB = D(EKeys::Gamepad_FaceButton_Right); if (P(EKeys::Gamepad_FaceButton_Right)) RollT = 0; if (RollT >= 0) { RollT += Dt; if (RollT > .2f && bB) In.Down[int(EKey::Sprint)] = true; else if (!bB) { if (RollT <= .24f) In.Pressed[int(EKey::Roll)] = true; RollT = -1; } }
+	if (const auto& Q = Gm->Tch; Q.bOn)
+	{
+		if (Q.bStick) { In.Move = Q.Move; if (Q.bSprint) In.Down[int(EKey::Sprint)] = true; } In.Look += FVector2D(Q.Turn.X, -Q.Turn.Y * Inv2 * .75f) * .034f * Gm->Opt.Touch;
+		static const TPair<EEmTouch, EKey> M[] = { { EEmTouch::Light, EKey::Light }, { EEmTouch::Heavy, EKey::Heavy }, { EEmTouch::Roll, EKey::Roll }, { EEmTouch::Guard, EKey::Guard }, { EEmTouch::Lock, EKey::Lock }, { EEmTouch::Crouch, EKey::Crouch }, { EEmTouch::Leap, EKey::Leap }, { EEmTouch::Use, EKey::Use }, { EEmTouch::Flask, EKey::Flask }, { EEmTouch::FlaskFp, EKey::FlaskFp }, { EEmTouch::Swap, EKey::Swap }, { EEmTouch::Flame, EKey::Flame }, { EEmTouch::Nova, EKey::Nova }, { EEmTouch::Bless, EKey::Bless } };
+		for (auto& B : M) { In.Down[int(B.Value)] |= Q.Down[int(B.Key)]; In.Pressed[int(B.Value)] |= Q.Pressed[int(B.Key)]; }
+	}
 }
 
 bool AEmPilgrim::IFrame() const { return Inv > 0 || (State == EEm::Roll && T >= IWin.X && T <= IWin.Y) || State == EEm::Rise || (State == EEm::Knock && St > .1f); }

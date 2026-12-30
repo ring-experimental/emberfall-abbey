@@ -22,6 +22,7 @@ Windows, 언리얼 엔진 5.9, Visual Studio 2022, Git Bash가 필요합니다. 
 | `sh unreal/tools/build.sh` | C++ 컴파일 |
 | `sh unreal/tools/run.sh -EmPlay` | 창 없이 실행하고 기록과 사진을 남김 (시험용) |
 | `sh unreal/tools/package.sh Shipping` | 배포용 빌드. `unreal/Dist/Shipping/Windows`에 만들어집니다 |
+| `sh unreal/tools/package_android.sh Shipping` | 안드로이드 APK(터치와 게임패드). 엔진의 Android 구성 요소와 NDK 27.2.12479018이 필요합니다. `unreal/Dist/Android_Shipping`에 만들어집니다 |
 
 배포용 빌드는 `Windows` 폴더를 통째로 옮겨야 하며, `Emberfall.exe`로 시작합니다. DirectX 12를 쓰는 그래픽카드가 필요합니다.
 

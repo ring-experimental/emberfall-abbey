@@ -11,7 +11,7 @@
 
 static TAtomic<bool> GSony{ false };
 static int32 Asked() { static const int32 N = [] { int32 V = -1; FParse::Value(FCommandLine::Get(), TEXT("EmSony="), V); return V; }(); return N; } // -EmSony=0/1: whose pictures, for checks
-static int32 GWish = -1; void EmPadPictures(int32 Whose) { GWish = Whose; }
+void EmPadSony(bool b) { GSony = b; } static int32 GWish = -1; void EmPadPictures(int32 Whose) { GWish = Whose; }
 bool EmPadIsSony() { const int32 A = Asked() < 0 ? GWish : Asked(); return A < 0 ? bool(GSony) : A > 0; }
 FString EmPadText(const FString& S, int32 Whose)
 {

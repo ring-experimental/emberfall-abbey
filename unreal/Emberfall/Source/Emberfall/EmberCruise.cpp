@@ -123,7 +123,7 @@ void AEmCruise::Recall()
 void AEmCruise::Weather()
 {
 	const bool b = Dawn(); Set("Dawn", b ? 1 : 0); const FVector D = b ? FVector(.86, .34, .3) : FVector(-.42, .5, .66); Moon->SetWorldRotation((-D).Rotation()); Moon->SetLightColor(b ? FLinearColor(1, .68f, .42f) : FLinearColor(.56f, .7f, 1)); Moon->SetIntensity(b ? 7 : .85f); Moon->SetVolumetricScatteringIntensity(b ? 1.2f : .8f); Moon->SetVisibility(bOn); FogWas = -1;
-	if (auto* S = Mine<USkyLightComponent>(GetWorld())) { S->SetIntensity(b ? .8f : Air.SkyI); S->SetLightColor(b ? FLinearColor(1, .95f, .92f) : Air.Sky); } if (auto* F = Mine<UExponentialHeightFogComponent>(GetWorld())) { F->SetFogDensity(b ? .006f : Air.Density); F->SetDirectionalInscatteringColor(b ? FLinearColor(.7f, .34f, .15f) : FLinearColor(.01f, .014f, .022f)); } auto& Q = Eye->Settings; Q.AutoExposureMaxBrightness = b ? 1.6f : Air.Max; Q.AutoExposureBias = b ? .3f : Air.Bias;
+	if (auto* S = Mine<USkyLightComponent>(GetWorld())) { S->SetIntensity((b ? .8f : Air.SkyI) * (EmSmall() ? .45f : 1)); S->SetLightColor(b ? FLinearColor(1, .95f, .92f) : Air.Sky); } if (auto* F = Mine<UExponentialHeightFogComponent>(GetWorld())) { F->SetFogDensity(b ? .006f : Air.Density); F->SetDirectionalInscatteringColor(b ? FLinearColor(.7f, .34f, .15f) : FLinearColor(.01f, .014f, .022f)); } auto& Q = Eye->Settings; Q.AutoExposureMaxBrightness = b ? 1.6f : Air.Max; Q.AutoExposureBias = (b ? .3f : Air.Bias) - (EmSmall() ? .85f : 0);
 }
 void AEmCruise::Shown(bool b) { if (b) { Weather(); SkyT = .5f; bNight = true; } else { Moon->SetVisibility(false); Bolts.Reset(); DeckK = DeckF = DeckW = 0; Flush(0); SkyT = .6f; } }
 

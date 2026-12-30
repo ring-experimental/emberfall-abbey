@@ -1,0 +1,13 @@
+wait 3
+calm
+place 31.0 1.2
+face 2.6
+cam -0.5 .5
+wait 3
+load chest
+shot chest
+place 0 60
+wait 4
+load yard
+shot yard
+quit

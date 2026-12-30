@@ -9,5 +9,10 @@ Emberfall/Build/*
 !Emberfall/Build/Windows/
 Emberfall/Build/Windows/*
 !Emberfall/Build/Windows/Application.ico
+!Emberfall/Build/Android/
+Emberfall/Build/Android/*
+!Emberfall/Build/Android/res/
+!Emberfall/Build/Android/res/**
+!tools/art/*.png
 .vs/
 *.sln

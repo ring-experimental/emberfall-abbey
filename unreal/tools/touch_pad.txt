@@ -1,0 +1,26 @@
+# a pad taken up on a telephone: the glass clears, the letters speak of the pad; a finger brings the buttons back
+wait 3
+say glass
+axis Gamepad_LeftY 1
+wait 1
+say pad
+shot pad
+axis Gamepad_LeftY 0
+wait .3
+tap Gamepad_RightShoulder
+say strikes
+wait 1
+tap Gamepad_Special_Right
+wait .4
+say paused
+shot padpause
+tap Gamepad_FaceButton_Right
+wait .5
+touch 0 .6 .4
+lift 0
+wait .3
+say again
+tap Android_Back
+wait .4
+say back
+quit

@@ -1,0 +1,22 @@
+# the game of the computer with keys and mouse: title, start, walk, strike, pause, settings.  ... run.sh -EmSave=TouchTest -EmScript=<full path>
+wait 3.5
+shot title
+tap Enter
+wait 4
+say began
+place -8 129
+wait .6
+down W
+wait 1
+say walked
+up W
+tap LeftMouseButton
+wait .3
+say struck
+shot play
+wait .8
+tap Escape
+wait .6
+say paused
+shot pause
+quit
