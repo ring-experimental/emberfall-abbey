@@ -9,7 +9,7 @@ struct FEmPlume { TWeakObjectPtr<UStaticMeshComponent> C; TWeakObjectPtr<UMateri
 struct FEmDisc { double X = 0, Z = 0, R = 1, Y = 0; bool bOn = false; TWeakObjectPtr<UStaticMeshComponent> S; };
 struct FEmCrust { int32 K = 0; double X = 0, Z = 0, R = 1; float T = -1, Ph = 0; FEmDisc D; TWeakObjectPtr<UStaticMeshComponent> M; TWeakObjectPtr<UMaterialInstanceDynamic> I; };
 enum class EVent : uint8 { Turn, White, Arena };
-struct FEmVent { FName Id; double X = 0, Y = 0, Z = 0, R = 1, H = 5; EVent Kind = EVent::Turn; TArray<int32> Lv; float Ph = 0, On = 0, Sn = 0, Soft = 0; int32 S = 0, W = -1, F = -1; TSet<AEmFighter*> Hit; }; // S: 0 rest, 1 white, 2 warns, 3 burns
+struct FEmVent { TArray<int32> Sides;  FName Id; double X = 0, Y = 0, Z = 0, R = 1, H = 5; EVent Kind = EVent::Turn; TArray<int32> Lv; float Ph = 0, On = 0, Sn = 0, Soft = 0; int32 S = 0, W = -1, F = -1; TSet<AEmFighter*> Hit; }; // S: 0 rest, 1 white, 2 warns, 3 burns
 struct FEmSheet { int32 K = 0; bool bDisc = true; TWeakObjectPtr<UStaticMeshComponent> C; };
 struct FEmFall { TArray<int32> Lv; FVector2D Foot = FVector2D::ZeroVector; TWeakObjectPtr<UStaticMeshComponent> C[4]; };
 struct FEmWheel { FName Id; FVector P; float Yaw = 0, A = 0, To = 0; TWeakObjectPtr<USceneComponent> G; };

@@ -167,7 +167,7 @@ void AEmBelfry::Do(FName W) { if (W == TEXT("fall")) Fall(); else if (W == TEXT(
 // ---------------------------------------------------------------- black water
 bool AEmBelfry::Wet(const FVector& W) const { const FVector L = Here(W); return Level > 12.1f && L.Y < Level - .12f && L.Y > 11.4 && !(L.X < -10.4 && L.Z > 10.4); }
 void AEmBelfry::Ripple(const FVector& W, float S) { if (!WaterI) return; const FVector L = Here(W); WaterI->SetVectorParameterValue(*FString::Printf(TEXT("Rip%d"), RipI++ % 4), FLinearColor(L.X, L.Z, GetWorld()->GetRealTimeSeconds(), S)); }
-void AEmBelfry::Splash(const FVector& W, float K) { const float Now = GetWorld()->GetTimeSeconds(); if (Now - SplashT < .09f) return; SplashT = Now; PlaySnd(TEXT("splash"), W, FMath::Min(1.f, .25f + K * .5f), Rr(.85f, 1.2f)); }
+void AEmBelfry::Splash(const FVector& W, float K) { const float Now = GetWorld()->GetTimeSeconds(); if (Now - SplashT < .09f) return; SplashT = Now; PlaySnd(TEXT("wade"), W, FMath::Min(1.f, .25f + K * .5f), K > 1.2f ? Rr(.68f, .78f) : Rr(.92f, 1.08f)); }
 void AEmBelfry::Spray(const FVector& W, int32 N) { for (int32 I = 0; I < N; I++) { AEmFx::FBit B; B.P = FVector(W.X + Rr(-20, 20), W.Y + Rr(-20, 20), Level * 100 + 3); B.V = FVector(Rr(-100, 100), Rr(-100, 100), Rr(100, 260)); B.Life = Rr(.25f, .5f); B.Size = Rr(.8f, 2); B.Grav = 1000; B.C = FLinearColor(.12f, .16f, .2f); G()->Fx->Add(1, B); } }
 void AEmBelfry::Wade(AEmFighter* F, float V) { const float K = FMath::Min(1.f, V / 5) * (F == P() && P()->bCrouch ? .3f : 1); const FVector W = F->Feet(); Splash(W, .25f + K * .8f); if (F->Flat(P()) < 18) { Ripple(W, .06f + K * .16f); if (K > .4f) Spray(W, 5 * K); } }
 

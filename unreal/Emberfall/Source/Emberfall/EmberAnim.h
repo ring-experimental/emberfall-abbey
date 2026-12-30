@@ -18,7 +18,7 @@ struct FEmAnimProxy : public FAnimInstanceProxy
 	FEmAnimProxy(UAnimInstance* I) : FAnimInstanceProxy(I) {}
 	virtual void PreUpdate(UAnimInstance* I, float Dt) override;
 	virtual bool Evaluate(FPoseContext& Out) override;
-	struct FL { UAnimSequence* Seq; float T, W; bool bLoop; }; TArray<FL> Base, Up; FName UpperRoot; float LeanPitch = 0;
+	struct FL { UAnimSequence* Seq; float T, W; bool bLoop; }; TArray<FL> Base, Up; FName UpperRoot; float LeanPitch = 0, Sink = 0;
 	float StoopW = 0, StoopR = 300, Unit = 1; FVector TipA, TipB; FName Hand; FEmDrakePose Dr; void Drake(FCompactPose& P) const; void Stoop(FCompactPose& P) const; // a tall body bends into its low cuts
 };
 

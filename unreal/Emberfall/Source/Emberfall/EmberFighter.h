@@ -45,7 +45,7 @@ public:
 	const FEmChar* Meta = nullptr; TArray<FEmLayer> Base, Upper; FName UpperRoot, Cur, SockR = TEXT("sock_R"), SockL = TEXT("sock_L");
 	float T = 0, Spd = 1, Dur = 1, St = 0, TimeK = 1; bool bDone = false; EEm State = EEm::Free; const FEmClip* Clip = nullptr;
 	float Yaw = 0, Height = 1.8f, Radius = .36f, Big = 1, Hp = 100, MaxHp = 100, StepAcc = 0, Flash = 0, Dissolve = 0, GlowK = 0; FLinearColor GlowC = FLinearColor(1, .4f, .1f); FString StepSnd = TEXT("step_stone");
-	FVector Push = FVector::ZeroVector, Vel = FVector::ZeroVector, Rm = FVector::ZeroVector; FString WeapR, WeapL; float LenR = 1; float StoopW = 0, StoopR = 300; bool bSeg = false, bTipY = false; FVector PrevA, PrevB; FTransform GripR, GripL; TSet<AEmFighter*> HitSet;
+	FVector Push = FVector::ZeroVector, Vel = FVector::ZeroVector, Rm = FVector::ZeroVector; FString WeapR, WeapL; float LenR = 1; float StoopW = 0, StoopR = 300, Sink = 0; /* cm the body is drawn lower than its clip has it */ bool bSeg = false, bTipY = false; FVector PrevA, PrevB; FTransform GripR, GripL; TSet<AEmFighter*> HitSet;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MeshR; UPROPERTY() TObjectPtr<UStaticMeshComponent> MeshL; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> More; UPROPERTY() TObjectPtr<UNiagaraComponent> TrailFx; UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> Mids; UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Veil; bool bVeiled = false; UPROPERTY() TMap<FName, TObjectPtr<UAnimSequence>> Seqs;
 	AEmGameMode* G() const;
 protected:
