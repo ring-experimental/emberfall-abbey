@@ -13,6 +13,10 @@ Emberfall/Build/Windows/*
 Emberfall/Build/Android/*
 !Emberfall/Build/Android/res/
 !Emberfall/Build/Android/res/**
+!Emberfall/Build/Android/src/
+Emberfall/Build/Android/src/com/epicgames/
+Emberfall/Build/Android/src/com/emberfall/abbey/*
+!Emberfall/Build/Android/src/com/emberfall/abbey/GateActivity.java
 !tools/art/*.png
 .vs/
 *.sln

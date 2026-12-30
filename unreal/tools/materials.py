@@ -78,7 +78,12 @@ if not want or 'terrain' in want:
         m = new(nm_, tangent_space_normal=False, used_with_nanite=True); i = {**world(m), **sets(m, G='grass', D='dirt', S='sand', Q='pave', C='cliff'), 'TD': texo(m, 'T_turf_diff'), 'Splat': texo(m, 'T_splat')}
         done(m, custom(m, LIB + '''struct Pl { float3 d,a,n; };
 #define PLANAR(o,Dt,At,Nt,k1,k2) Pl o; { float2 u=P.xz*k1, v=float2(P.x*.819-P.z*.574,P.x*.574+P.z*.819)*k2; float ww=smoothstep(-.25,.25,nz); o.d=lerp(E.tx(Dt,u),E.tx(Dt,v),ww); o.a=lerp(E.tx(At,u),E.tx(At,v),ww); float3 n1=E.nm(Nt,u); o.n=float3(n1.x,n1.z,n1.y); }
-float nz=E.noise(float3(P.xz*.11,0)); PLANAR(g,GD,GA,GN,.42,.31) PLANAR(d,DD,DA,DN,.5,.37) PLANAR(s0,SD,SA,SN,.3,.21) PLANAR(pv,QD,QA,QN,.42,.42)
+float nz=E.noise(float3(P.xz*.11,0)); PLANAR(g,GD,GA,GN,.42,.31) PLANAR(d,DD,DA,DN,.5,.37) 
+#if COMPILER_GLSL_ES3_1 // OpenGL of a telephone takes sixteen textures and no more: sand and paving borrow the roughness of the dirt
+PLANAR(s0,SD,DA,SN,.3,.21) PLANAR(pv,QD,DA,QN,.42,.42)
+#else
+PLANAR(s0,SD,SA,SN,.3,.21) PLANAR(pv,QD,QA,QN,.42,.42)
+#endif
 float2 tv=float2(P.x*.819-P.z*.574,P.x*.574+P.z*.819)*.23; float3 tf=lerp(E.tx(TD,P.xz*.3),E.tx(TD,tv),smoothstep(-.25,.25,nz)); float hi=smoothstep(9,11,P.y); Pl s; s.d=lerp(lerp(dot(s0.d,.33),s0.d,.55)*float3(.8,.8,.8),pv.d*float3(.62,.6,.58),hi); s.a=lerp(s0.a,pv.a,hi); s.n=lerp(s0.n,pv.n,hi);
 float3 w=E.w3(N),q2=P*.31,q=P*.085; float3 c2=E.tri(CD,q2,w), c1=E.tri(CD,q,w); float3 rd=lerp(dot(c2,float3(.21,.72,.07)),c2,.3)*lerp(.75,1.35,saturate(dot(c1,.33)*4)); float3 ra=E.tri(CA,q2,w), rn=E.triN(CN,q2,w,N);
 float3 sp=Texture2DSampleLevel(Splat,View.MaterialTextureBilinearClampedSampler,((P.xz-float2(-160,-194))/.5+.5)/769,0).rgb;''' + ('sp=lerp(float3(sp.r,sp.g,0),float3(0,1,0),max(smoothstep(.94,.78,N.y),.35));' if nm_ == 'M_backfill' else '') + '''
