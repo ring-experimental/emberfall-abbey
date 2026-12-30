@@ -1,0 +1,13 @@
+# the same places through the renderer of the telephone:  run.sh -EmPlay -EmTouch -FeatureLevelES31 ...
+wait 6
+shot beach
+load beach
+go clois
+wait 5
+shot cloister
+load cloister
+go abbey
+wait 5
+shot choir
+load choir
+quit

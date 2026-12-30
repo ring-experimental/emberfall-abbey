@@ -1,0 +1,55 @@
+# fingers in the play: stick, view, buttons.  W=2000 H=900 sh unreal/tools/run.sh -EmPlay -EmTouch -EmScript=<full path>
+wait 3
+say start
+shot play0
+touch 0 .11 .72
+slide 0 .11 .55 .3
+wait 1.5
+say walks
+touch 1 .7 .4
+slide 1 .8 .4 .4
+say turned
+shot play1
+slide 0 .11 .40 .2
+wait 1
+say runs
+lift 1
+lift 0
+wait .5
+say stands
+touch 2 .915 .81
+wait .05
+lift 2
+wait .2
+say light
+wait 1.5
+touch 2 .838 .885
+lift 2
+wait .1
+say roll
+wait 1.5
+touch 2 .836 .715
+wait .5
+say guard
+shot play2
+lift 2
+wait .3
+touch 3 .207 .91
+lift 3
+wait .4
+say crouch
+touch 3 .91 .15
+lift 3
+wait .8
+say map
+shot map
+slide 4 .6 .5
+touch 4 .6 .5
+touch 5 .7 .5
+slide 5 .85 .6 .4
+lift 4
+lift 5
+wait .3
+shot map2
+wait .2
+quit

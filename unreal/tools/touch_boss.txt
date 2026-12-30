@@ -1,0 +1,12 @@
+# a boss, a panel and the pause under the fingers.  ... es31.sh -EmPlay -EmSave=TouchTest -EmScript=<full path>
+wait 3
+calm
+go deep
+wait 9
+say boss
+shot boss
+touch 0 .955 .1
+lift 0
+wait .5
+shot pause
+quit

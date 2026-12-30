@@ -1,0 +1,22 @@
+# fingers in the menus, from the title: settings, its tabs, back.  ... run.sh -EmTouch -EmSave=TouchTest -EmScript=<full path>
+wait 4
+shot title
+touch 0 .1 .555
+lift 0
+wait .6
+say settings
+shot set0
+touch 0 .433 .206
+lift 0
+wait .4
+shot set1
+touch 0 .5 .206
+lift 0
+wait .4
+shot set2
+touch 0 .567 .206
+lift 0
+wait .4
+shot set3
+wait .2
+quit
