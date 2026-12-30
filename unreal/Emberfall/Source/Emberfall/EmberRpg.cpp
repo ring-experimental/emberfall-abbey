@@ -60,7 +60,7 @@ void AEmGameMode::SetPlaces()
 void AEmGameMode::Halt() { bPlay = false; Near = FEmUse(); auto* P = Player.Get(); P->Lock = nullptr; P->bGuard = false; P->Vel = FVector::ZeroVector; }
 void AEmGameMode::RpgTick(float Dt)
 {
-	const float Raw = FMath::Min(.1f, float(FApp::GetDeltaTime())); Rec.Time += Raw; if (Curtain) { Fade = FMath::Min(1.f, Fade + Raw * 2.4f); if (Fade >= 1) { auto F = MoveTemp(Curtain); Curtain = nullptr; F(); } } if (Toasts.Num() && ToastT > 2.2f) { ToastS = Toasts[0]; Toasts.RemoveAt(0); ToastT = 0; }
+	const float Raw = FMath::Min(.1f, float(FApp::GetDeltaTime())); Rec.Time += Raw; if (Curtain) { Fade = FMath::Min(1.f, Fade + Raw * 2.4f); if (Fade >= 1) Pass(Curtain); } if (Toasts.Num() && ToastT > 2.2f) { ToastS = Toasts[0]; Toasts.RemoveAt(0); ToastT = 0; }
 	for (auto& C : Chests) { const float To = C.bOpen ? 1 : 0; if (C.K != To && C.Lid.IsValid()) { C.K = FMath::FInterpConstantTo(C.K, To, Raw, .9f); const float E = C.K * C.K * (3 - 2 * C.K); C.Lid->SetRelativeRotation(FQuat(FVector(1, 0, 0), E * 1.75f)); } }
 	const FVector P = Player->GetActorLocation(); const bool bShut = !Fl("veil") && !Fl("stelae"); static const bool bShow = FParse::Param(FCommandLine::Get(), TEXT("EmVeil"));
 	for (auto& W : Walls) { const float To = bShow || (bBossOn && BossB && BossB->Area == W.Area) ? 1 : W.Area == TEXT("abbey") && bShut ? .8f : 0; W.K = FMath::FInterpConstantTo(W.K, To, Raw, 1.1f); if (!W.C.IsValid()) continue; W.C->SetVisibility(W.K > 0); if (W.K > 0) W.M->SetScalarParameterValue(TEXT("On"), W.K); }
@@ -125,7 +125,7 @@ void AEmGameMode::Rest(int32 I)
 	auto& F = Fires[I]; Player->Did.Add("use"); LastFire = F.Id; Player->Lock = nullptr; const bool bFirst = !F.bLit; Halt(); Player->Face(F.P, 99, 1); Player->Kneel(); if (bFirst) Light(F, false); const bool bEnd = bFirst && F.Id == TEXT("beach");
 	Later.Add({ bFirst ? 2.2f : .5f, [this, bEnd] { if (bEnd) { Player->ToFree(); bPlay = true; Quest(); Store(); return; } Player->Did.Add("rest"); Curtain = [this] { SpawnAll(); Player->Restore(); Quest(); Store(); Sound(TEXT("heal"), nullptr, .4f); OpenPanel(EPage::Shrine); }; } });
 }
-void AEmGameMode::WarpTo(FName Id) { Curtain = [this, Id] { LastFire = Id; GoTo(Id); SpawnAll(); ClosePanel(); Player->Place(BesideFire(), 0); Player->CamYaw = PI; Area.Reset(); Store(); UE_LOG(LogTemp, Display, TEXT("EMBER warped to %s (%.0f, %.0f)"), *Id.ToString(), Player->Feet().X / 100, Player->Feet().Y / 100); }; }
+void AEmGameMode::WarpTo(FName Id) { Bound = Id; Curtain = [this, Id] { LastFire = Id; GoTo(Id); SpawnAll(); ClosePanel(); Player->Place(BesideFire(), 0); Player->CamYaw = PI; Area.Reset(); Store(); UE_LOG(LogTemp, Display, TEXT("EMBER warped to %s (%.0f, %.0f)"), *Id.ToString(), Player->Feet().X / 100, Player->Feet().Y / 100); }; }
 void AEmGameMode::ClosePanel() { if (Page == EPage::Ask || Page == EPage::Shop || Page == EPage::Smith) { EndTalk(); return; } Sound(TEXT("ui_close"), nullptr, .4f); EndTalk(); }
 void AEmGameMode::OpenPanel(EPage P, int32 Keep)
 {

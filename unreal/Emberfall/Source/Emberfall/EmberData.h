@@ -36,7 +36,7 @@ struct FEmDiff { float Dmg = .85f, Tel = 1, Parry = .27f, Gap = .55f, Cd = 1.2f;
 
 struct FEmData
 {
-	TMap<FName, FEmChar> Chars; TMap<FName, FEmDef> Defs; TMap<FName, FEmMove> Sword, Heavy; TMap<FName, FEmTalisman> Talismans; TArray<FEmGoods> Shop; TArray<FEmGift> Gifts; TArray<FVector4> ChestAt; TMap<FName, FEmQuest> Quests; TMap<FName, FEmVoice> Voices; TMap<FName, FEmArea> Areas; TArray<FName> ShrineOrder; TArray<FEmSpawn> Spawns; TMap<FName, FEmWeapon> Weapons; TArray<FEmWayside> Wayside; TMap<FName, FVector> Shrines; TMap<FName, FString> ShrineNames; TMap<FString, float> Hold, Lag; TMap<FName, FEmDiff> Diffs; TMap<FName, FEmBoss> Bosses; TMap<FName, FString> Items, ItemText; mutable FEmDiff Diff; /* the one in force */ FEmGrip Grip;
+	TMap<FName, FEmChar> Chars; TMap<FName, FEmDef> Defs; TMap<FName, FEmMove> Sword, Heavy; TMap<FName, FEmTalisman> Talismans; TArray<FEmGoods> Shop; TArray<FEmGift> Gifts; TArray<FVector4> ChestAt; TMap<FName, FEmQuest> Quests; TMap<FName, FEmVoice> Voices; TMap<FName, FEmArea> Areas; TArray<FString> Tips; TArray<FName> ShrineOrder; TArray<FEmSpawn> Spawns; TMap<FName, FEmWeapon> Weapons; TArray<FEmWayside> Wayside; TMap<FName, FVector> Shrines; TMap<FName, FString> ShrineNames; TMap<FString, float> Hold, Lag; TMap<FName, FEmDiff> Diffs; TMap<FName, FEmBoss> Bosses; TMap<FName, FString> Items, ItemText; mutable FEmDiff Diff; /* the one in force */ FEmGrip Grip;
 	static const FEmData& Get();
 	static float WeaponLen(const FString& Model);
 };

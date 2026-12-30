@@ -1,19 +1,20 @@
-# The spearman's stab, made anew from the clip 'thrust' (which showed the stretched spear for .07 s only and never straight): drawn far back, driven home with a step, held, taken back slowly.
-#   1. <Blender>/python/bin/python.exe unreal/tools/lunge.py      Export/chars_ue/guard.glb -> Export/anim/lunge.json (keys of every bone, Unreal's axes) + Data by data.py
-#   2. sh unreal/tools/ue.sh unreal/tools/lunge.py                -> <guard|captain>lunge beside their other clips
+# The blows of the spearmen. sweep: two level cuts to and fro at the height of the chest, in place of the clip 'spin' (a staff twirled upright: in front of the body its point looked at the sky).
+# lunge: the stab, made anew from the clip 'thrust' (which showed the stretched spear for .07 s only and never straight): drawn far back, driven home with a step, held, taken back slowly.
+#   1. <Blender>/python/bin/python.exe unreal/tools/lunge.py      Export/chars_ue/guard.glb -> Export/anim/<lunge|sweep>.json (keys of every bone, Unreal's axes) + Data by data.py
+#   2. sh unreal/tools/ue.sh unreal/tools/lunge.py                -> <guard|captain><lunge|sweep> beside their other clips
 import json, os, struct, sys
-R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')) + '/'; OUT = R + 'Export/anim/lunge.json'
+R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')) + '/'; OUT = lambda w: f'{R}Export/anim/{w}.json'
 try: import unreal
 except ImportError: unreal = None
 if unreal:
-    J = json.load(open(OUT)); EL = unreal.EditorAssetLibrary
-    for n in ('guard', 'captain'):
-        d = f'/Game/Emberfall/Chars/{n}/{n}/SkeletalMeshes/{n}'
-        if EL.does_asset_exist(d + 'lunge'): EL.delete_asset(d + 'lunge')
-        a = EL.duplicate_asset(d + 'thrust', d + 'lunge'); c = a.controller; c.open_bracket('lunge', False); c.set_number_of_frames(unreal.FrameNumber(J['frames'] - 1), False); bad = 0
+    EL = unreal.EditorAssetLibrary
+    for n, w in ((n, w) for w in (sys.argv[1:] or ('lunge', 'sweep')) for n in ('guard', 'captain')):
+        J = json.load(open(OUT(w))); d = f'/Game/Emberfall/Chars/{n}/{n}/SkeletalMeshes/{n}'
+        if EL.does_asset_exist(d + w): EL.delete_asset(d + w)
+        a = EL.duplicate_asset(d + 'thrust', d + w); c = a.controller; c.open_bracket(w, False); c.set_number_of_frames(unreal.FrameNumber(J['frames'] - 1), False); bad = 0
         for b, (p, q) in J['bones'].items():
             if not c.set_bone_track_keys(b, [unreal.Vector(*v) for v in p], [unreal.Quat(*v) for v in q], [unreal.Vector(1, 1, 1)] * len(p), False): bad += 1
-        c.close_bracket(False); EL.save_loaded_asset(a, False); unreal.log(f'EMBER {n}lunge {a.get_play_length():.3f} s, {len(J["bones"])} bones, {bad} refused')
+        c.close_bracket(False); EL.save_loaded_asset(a, False); unreal.log(f'EMBER {n}{w} {a.get_play_length():.3f} s, {len(J["bones"])} bones, {bad} refused')
     raise SystemExit
 import numpy as np
 b = open(R + 'Export/chars_ue/guard.glb', 'rb').read(); L = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + L]); B = b[28 + L:]; N = g['nodes']; nm = {x['name']: i for i, x in enumerate(N)}; par = {c: i for i, x in enumerate(N) for c in x.get('children', [])}
@@ -56,4 +57,25 @@ for f in range(F):
     tip = W[I('sock_R')][0] + rot(W[I('sock_R')][1], np.array([0, 1.75, 0])); show.append((t, tip, W[I('sock_R')][0], W[I('Foot_L')][0], W[I('Foot_R')][0], m))
 for t, tip, s, l, r, m in show[::2]: print('%.2f tip %s hand %s feet L %s R %s short %s' % (t, tip.round(2), s.round(2), l.round(2), r.round(2), np.round(m, 2)))
 c = json.load(open(R + 'Export/data/chars.json', encoding='utf8'))['guard']['clips']['thrust']; root = lambda k: [round(float(np.interp(old(f / 30) * 30, range(len(c[k])), c[k])), 3) for f in range(F)]
-os.makedirs(R + 'Export/anim', exist_ok=True); json.dump({'frames': F, 'clip': {'d': round((F - 1) / 30, 3), 'x': root('x'), 'z': root('z')}, 'bones': {N[n]['name']: ([[round(float(v), 4) for v in (p[0] * 100, p[2] * 100, p[1] * 100)] for p in k[0]], [[round(float(v), 6) for v in (-q[0], -q[2], -q[1], q[3])] for q in k[1]]) for n, k in keys.items()}}, open(OUT, 'w')); print(F, 'frames, farthest a limb falls short', round(miss, 3))
+def save(w, F, keys, x, z): os.makedirs(R + 'Export/anim', exist_ok=True); json.dump({'frames': F, 'clip': {'d': round((F - 1) / 30, 3), **({'x': x, 'z': z} if x else {})}, 'bones': {N[n]['name']: ([[round(float(v), 4) for v in (p[0] * 100, p[2] * 100, p[1] * 100)] for p in k[0]], [[round(float(v), 6) for v in (-q[0], -q[2], -q[1], q[3])] for q in k[1]]) for n, k in keys.items()}}, open(OUT(w), 'w'))
+save('lunge', F, keys, root('x'), root('z')); print(F, 'frames, farthest a limb falls short', round(miss, 3))
+# ---- the sweep: the whole body winds up to his right, the shaft goes level past the front to the left and back again, the eyes stay on the enemy
+D = 2.1; F = int(D * 30) + 1; deg = np.pi / 180; up = np.array([0, 1., 0])
+way = curve([(0, 5), (.34, -98), (.42, -104), (.74, 84), (.84, 100), (1.0, 104), (1.32, -80), (1.42, -96), (1.55, -96), (2.1, -20)]); tilt = curve([(0, 0), (.36, 7), (.5, -3), (.75, -3), (.95, 5), (1.1, -3), (1.35, -3), (1.6, 6), (2.1, 30)]); lean = curve([(0, 0), (.36, -.04), (.56, .12), (.95, .03), (1.15, .13), (1.6, .02), (2.1, 0)]); low = curve([(0, 0), (.36, .07), (.95, .09), (1.5, .06), (2.1, 0)]); out = curve([(0, 0), (.42, .3), (.56, 1), (.72, .8), (.95, .3), (1.15, 1), (1.32, .8), (1.55, .2), (2.1, 0)]); stepR = curve([(0, 0), (.42, 0), (.52, 1), (.64, 0), (2.1, 0)]); stepL = curve([(0, 0), (1.02, 0), (1.12, 1), (1.24, 0), (2.1, 0)]); home = curve([(0, 0), (1.5, 0), (2.1, 1)])
+idle = next(a for a in g['animations'] if a['name'] == 'idle2h'); IK = {(c['target']['node'], c['target']['path']): acc(idle['samplers'][c['sampler']]['output'])[0] for c in idle['channels']}
+keys = {n: ([], []) for n in bones}; miss = 0; show = []; HOLD = (mul(inv(G0[I('Hand_R')][1]), G0[I('sock_R')][1]), T0[I('sock_R')]); Sq0 = G0[I('sock_R')][1]; sh0 = rot(Sq0, up); feet = {s: G0[I('Foot_' + s)] for s in 'LR'}
+for f in range(F):
+    t = f / 30; T = {n: v.copy() for n, v in T0.items()}; Q = {n: v.copy() for n, v in Q0.items()}; a = way(t) * deg; ph = a * .56; pe = I('Pelvis')
+    T[pe] = T[pe] + np.array([-.05 * np.sin(ph), -low(t), .1 * out(t)]); turn(T, Q, pe, axis(up, ph * .4)); turn(T, Q, I('Torso'), axis(up, ph * .6)); turn(T, Q, I('Torso'), axis([1, 0, 0], lean(t))); turn(T, Q, I('Neck'), axis(up, -ph * .85)); turn(T, Q, I('Neck'), axis([1, 0, 0], -lean(t) * .8))
+    W = glob(T, Q); mid = (W[I('Upperarm_L')][0] + W[I('Upperarm_R')][0]) / 2; b_ = a - ph; Y = axis(up, ph); off = np.array([-.04 - .16 * np.sin(b_), -.2, .27 + .1 * out(t)]); pt = mid + rot(Y, off); p_ = tilt(t) * deg; dr = np.array([np.sin(a) * np.cos(p_), np.sin(p_), np.cos(a) * np.cos(p_)])
+    sq = mul(axis(np.cross(dr, up), -p_ * 0), mul(between(np.array([dr[0], 0, dr[2]]), dr), mul(axis(up, a - np.arctan2(sh0[0], sh0[2])), mul(between(sh0, np.array([sh0[0], 0, sh0[2]])), Sq0)))); hq = mul(sq, inv(HOLD[0])); hp = pt - rot(hq, HOLD[1])
+    m = [reach(T, Q, I('Upperarm_R'), I('Bone_001'), I('Hand_R'), hp, hq)]
+    for k in np.linspace(1, .3, 15): # the left hand slides along the shaft where the arm is too short
+        rl = REL[0] * np.array([1, k, 1]); at = pt + rot(sq, rl); A = glob(T, Q)
+        if np.linalg.norm(at - A[I('Upperarm_L')][0]) < .985 * (np.linalg.norm(A[I('Bone')][0] - A[I('Upperarm_L')][0]) + np.linalg.norm(A[I('Hand_L')][0] - A[I('Bone')][0])): break
+    m.append(reach(T, Q, I('Upperarm_L'), I('Bone'), I('Hand_L'), at, mul(sq, REL[1])))
+    for s, e, h_ in (('L', 'Bone_002', stepL(t)), ('R', 'Bone_003', stepR(t))): p, q = feet[s]; m.append(reach(T, Q, I('Thigh_' + s), I(e), I('Foot_' + s), p + np.array([0, .07 * h_, 0]), q))
+    miss = max(miss, *m); W = glob(T, Q); tip = W[I('sock_R')][0] + rot(W[I('sock_R')][1], np.array([0, 1.36, 0])); show.append((t, a / deg, tip, W[I('sock_R')][0], k, m)); hm = home(t)
+    for n in bones: q = Q[n]; i_ = IK.get((n, 'rotation')); q = nl(q, i_, hm) if i_ is not None else q; j_ = IK.get((n, 'translation')); keys[n][0].append(T[n] * (1 - hm) + j_ * hm if j_ is not None else T[n]); keys[n][1].append(-q if keys[n][1] and keys[n][1][-1] @ q < 0 else q)
+for t, a, tip, s, k, m in show[::2]: print('%.2f yaw %4.0f tip %s hand %s slide %.2f short %s' % (t, a, tip.round(2), s.round(2), k, np.round(m, 2)))
+save('sweep', F, keys, None, None); print('sweep', F, 'frames, short', round(miss, 3))

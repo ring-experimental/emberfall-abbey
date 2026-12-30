@@ -141,9 +141,9 @@ void AEmCradle::Above(float Dt)
 }
 void AEmCradle::Down()
 {
-	auto* Gm = G(); const bool bFirst = !Has(TEXT("seen")); P()->ToFree(); Gm->Sound(TEXT("whoosh_heavy"), nullptr, .8f, .4f); Gm->Curtain = [this, bFirst] { auto* M = G(); M->GoTo(TEXT("brow")); M->SpawnAll(); const auto& L = List(TEXT("LANDING")); ToSpot(Num(L, 0), Num(L, 1), Num(L, 2), Num(L, 3)); M->Quest(); M->Store(); if (bFirst) Nave = .01f; };
+	auto* Gm = G(); const bool bFirst = !Has(TEXT("seen")); P()->ToFree(); Gm->Sound(TEXT("whoosh_heavy"), nullptr, .8f, .4f); Gm->Bound = TEXT("brow"); Gm->Curtain = [this, bFirst] { auto* M = G(); M->GoTo(TEXT("brow")); M->SpawnAll(); const auto& L = List(TEXT("LANDING")); ToSpot(Num(L, 0), Num(L, 1), Num(L, 2), Num(L, 3)); M->Quest(); M->Store(); if (bFirst) Nave = .01f; };
 }
-void AEmCradle::Ascend() { P()->ToFree(); G()->Curtain = [this] { auto* M = G(); M->GoTo(TEXT("deep")); M->SpawnAll(); if (M->Deep) M->Deep->ToSpot(10.6, 0, 3.2, -PI / 2); M->Quest(); M->Store(); }; }
+void AEmCradle::Ascend() { P()->ToFree(); G()->Bound = TEXT("deep"); G()->Curtain = [this] { auto* M = G(); M->GoTo(TEXT("deep")); M->SpawnAll(); if (M->Deep) M->Deep->ToSpot(10.6, 0, 3.2, -PI / 2); M->Quest(); M->Store(); }; }
 void AEmCradle::Offer(FEmOffer Try)
 {
 	auto* Gm = G(); if (!bOn) { if (AEmDeep* B = Gm->Deep; B && B->Key == TEXT("belfry") && Open() && CrackM.IsValid() && !Gm->InCombat()) Try(B->At(11.6, 0, 3.4), 1.9f, TEXT("더운 바람을 따라가기"), [this] { Down(); }); return; }

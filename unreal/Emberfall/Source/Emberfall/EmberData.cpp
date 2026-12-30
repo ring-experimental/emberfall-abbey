@@ -80,6 +80,7 @@ const FEmData& FEmData::Get()
 	for (auto& P : Sub(G, TEXT("DIALOG"))->Values) { auto O = P.Value->AsObject(); FEmVoice W; W.Name = Str(O, TEXT("name")); for (auto& Q : O->Values) { const FArr* A; if (!Q.Value->TryGetArray(A)) continue; TArray<FString> L; for (auto& V : *A) L.Add(V->AsString()); W.L.Add(FName(*FString(Q.Key)), L); } R.Voices.Add(FName(*FString(P.Key)), W); }
 	for (auto& V : *Arr(G, TEXT("AREAS"))) { auto O = V->AsObject(); FEmArea A; A.Id = FName(*Str(O, TEXT("id"))); A.Name = Str(O, TEXT("name")); A.Mus = FName(*Str(O, TEXT("mus"))); if (auto S = Sub(O, TEXT("amb"))) for (auto& Q : S->Values) A.Amb.Add(FName(*FString(Q.Key)), Q.Value->AsNumber()); R.Areas.Add(A.Id, A); }
 	for (auto& P : Sub(G, TEXT("WEAPONS"))->Values) { auto O = P.Value->AsObject(); FEmWeapon W; W.Name = Str(O, TEXT("name")); W.Model = Str(O, TEXT("model")); W.Desc = Str(O, TEXT("desc")); W.bHeavy = Str(O, TEXT("cls")) == TEXT("heavy"); W.bEmber = Num(O, TEXT("ember")) > 0; W.Dmg = Num(O, TEXT("dmg")); W.Stam = Num(O, TEXT("stam"), 1); W.Poise = Num(O, TEXT("poise"), 1); if (auto S = Sub(O, TEXT("scale"))) { W.Str = Num(S, TEXT("str")); W.Fai = Num(S, TEXT("fai")); } R.Weapons.Add(FName(*FString(P.Key)), W); }
+	for (auto& V : *Arr(G, TEXT("TIPS"))) R.Tips.Add(V->AsString().Replace(TEXT("<b>"), TEXT("")).Replace(TEXT("</b>"), TEXT("")));
 	for (auto& V : *Arr(G, TEXT("WAYSIDE"))) { auto O = V->AsObject(); FEmWayside W; W.Name = Str(O, TEXT("n")); W.Text = Str(O, TEXT("t")); W.P = EmAt(Num(O, TEXT("x")), Num(O, TEXT("y")), Num(O, TEXT("z"))); R.Wayside.Add(W); }
 	for (auto& P : Sub(G, TEXT("HOLD"))->Values) R.Hold.Add(FString(P.Key), P.Value->AsNumber());
 	for (auto& P : Sub(G, TEXT("LAG"))->Values) R.Lag.Add(FString(P.Key), P.Value->AsNumber());
@@ -96,6 +97,6 @@ const FEmData& FEmData::Get()
 }
 float FEmData::WeaponLen(const FString& M)
 {
-	static const TMap<FString, float> L = { {TEXT("estoc"), 1.02f}, {TEXT("hammer"), .8f}, {TEXT("mace"), .68f}, {TEXT("lordblade"), .95f}, {TEXT("bastard"), 1.18f}, {TEXT("shortsword"), .72f}, {TEXT("maul"), 1.15f}, {TEXT("falchion"), .72f}, {TEXT("rustsword"), .88f}, {TEXT("spear"), 1.75f}, {TEXT("claw"), .28f}, {TEXT("golemhammer"), .55f}, {TEXT("stelaesword"), 3.62f}, {TEXT("odranmaul"), 1.3f}, {TEXT("obsidian"), .97f}, {TEXT("hotmaul"), 1.3f}, {TEXT("fang"), 1.2f}, {TEXT("troll"), 1.4f} };
+	static const TMap<FString, float> L = { {TEXT("estoc"), 1.02f}, {TEXT("hammer"), .8f}, {TEXT("mace"), .68f}, {TEXT("lordblade"), .95f}, {TEXT("bastard"), 1.18f}, {TEXT("shortsword"), .72f}, {TEXT("maul"), 1.15f}, {TEXT("falchion"), .72f}, {TEXT("rustsword"), .88f}, {TEXT("spear"), 1.75f}, {TEXT("claw"), .28f}, {TEXT("wrench"), .72f}, {TEXT("signallamp"), .68f}, {TEXT("dollarm"), .68f}, {TEXT("harpoon"), 1.75f}, {TEXT("anchor"), 1.15f}, {TEXT("piston"), 1.15f}, {TEXT("baton"), 1.18f}, {TEXT("golemhammer"), .55f}, {TEXT("stelaesword"), 3.62f}, {TEXT("odranmaul"), 1.3f}, {TEXT("obsidian"), .97f}, {TEXT("hotmaul"), 1.3f}, {TEXT("fang"), 1.2f}, {TEXT("troll"), 1.4f} };
 	const float* P = L.Find(M); return P ? *P : 1.f;
 }

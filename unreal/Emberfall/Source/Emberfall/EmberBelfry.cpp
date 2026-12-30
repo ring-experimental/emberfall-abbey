@@ -137,8 +137,8 @@ void AEmBelfry::Falling(float Dt)
 }
 
 // ---------------------------------------------------------------- the ways down, up and across
-void AEmBelfry::Descend() { auto* Gm = G(); const bool bFirst = !Has(TEXT("seen")); Gm->Sound(TEXT("bell"), nullptr, .9f, .5f); P()->ToFree(); Gm->Curtain = [this, bFirst] { auto* M = G(); M->GoTo(TEXT("bell")); M->SpawnAll(); const auto& L = List(TEXT("LANDING")); ToSpot(Num(L, 0), Num(L, 1), Num(L, 2), Num(L, 3)); M->Quest(); M->Store(); if (bFirst) M->Later.Add({ 2.5f, [M] { M->Toast(TEXT("종소리가 발밑에서 울린다")); } }); }; }
-void AEmBelfry::Ascend() { P()->ToFree(); G()->Curtain = [this] { auto* M = G(); M->GoTo(TEXT("beach")); M->SpawnAll(); FVector W = EmAt(WellAt.X + 2.7, 40, WellAt.Y + .6); W.Z = M->Floor(W); P()->Place(W, PI / 2); P()->CamYaw = -PI / 2; M->Quest(); M->Store(); }; }
+void AEmBelfry::Descend() { auto* Gm = G(); const bool bFirst = !Has(TEXT("seen")); Gm->Sound(TEXT("bell"), nullptr, .9f, .5f); P()->ToFree(); Gm->Bound = TEXT("bell"); Gm->Curtain = [this, bFirst] { auto* M = G(); M->GoTo(TEXT("bell")); M->SpawnAll(); const auto& L = List(TEXT("LANDING")); ToSpot(Num(L, 0), Num(L, 1), Num(L, 2), Num(L, 3)); M->Quest(); M->Store(); if (bFirst) M->Later.Add({ 2.5f, [M] { M->Toast(TEXT("종소리가 발밑에서 울린다")); } }); }; }
+void AEmBelfry::Ascend() { P()->ToFree(); G()->Bound = TEXT("beach"); G()->Curtain = [this] { auto* M = G(); M->GoTo(TEXT("beach")); M->SpawnAll(); FVector W = EmAt(WellAt.X + 2.7, 40, WellAt.Y + .6); W.Z = M->Floor(W); P()->Place(W, PI / 2); P()->CamYaw = -PI / 2; M->Quest(); M->Store(); }; }
 void AEmBelfry::Climb(bool bUp) { P()->ToFree(); G()->Sound(TEXT("gate"), nullptr, .7f, 1.1f); for (int32 I = 0; I < 3; I++) G()->Later.Add({ .3f + I * .22f, [this] { G()->Sound(TEXT("armor"), nullptr, .4f); } }); G()->Curtain = [this, bUp] { ToSpot(0, bUp ? 28 : 20, 7.45, 0); }; }
 void AEmBelfry::Offer(FEmOffer Try)
 {
