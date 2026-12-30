@@ -1,7 +1,7 @@
-# the places below and beyond the abbey: collision triangles -> Export/stages/<n>_col.glb (10 m squares), plan and furniture -> Content/Emberfall/Data/<n>.json.  python unreal/tools/stage_prep.py
-import array, json, struct, os, math
+# the places below and beyond the abbey: collision triangles -> Export/stages/<n>_col.glb (10 m squares), plan and furniture -> Content/Emberfall/Data/<n>.json.  python unreal/tools/stage_prep.py [names]
+import array, json, struct, os, math, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..') + '/'; OX = {}
-for n in ('belfry', 'cradle', 'cruise'):
+for n in sys.argv[1:] or ('belfry', 'cradle', 'cruise'):
     p = array.array('f', open(f'{R}Export/stages/{n}_col.pos', 'rb').read()); I = array.array('I', open(f'{R}Export/stages/{n}_col.idx', 'rb').read()); G = {}
     lo = [min(p[k::3]) for k in range(3)]; hi = [max(p[k::3]) for k in range(3)]
     for t in range(0, len(I), 3):

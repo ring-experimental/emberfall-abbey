@@ -26,7 +26,7 @@ async function models(dir) {
 // belfry, cradle, cruise: 16-byte packed vertices, meshopt streams (see src/world/deep.js). The stone's own 4 values go to COLOR_0
 async function stages() {
   const out = mk('stages');
-  for (const name of ['belfry', 'cradle', 'cruise']) {
+  const only = process.argv.slice(3); /* stages cradle: only this one */ for (const name of ['belfry', 'cradle', 'cruise'].filter((q) => !only.length || only.includes(q))) {
     const sj = js(name + '/stone.json'), src = new Uint8Array(rd(name + '/stone.bin')), d = new Document(), buf = d.createBuffer(), sc = d.createScene(name), mat = d.createMaterial('stone').setMetallicFactor(0).setRoughnessFactor(.9); let tri = 0;
     const add = (id, P, N, C, I, at = [0, 0, 0]) => { const A = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf); const p = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', A('VEC3', P)).setAttribute('NORMAL', A('VEC3', N)).setAttribute('COLOR_0', A('VEC4', C).setNormalized(true)).setIndices(A('SCALAR', I)); sc.addChild(d.createNode(id).setMesh(d.createMesh(id).addPrimitive(p)).setTranslation(at)); tri += I.length / 3; };
     for (const p of sj.parts) {

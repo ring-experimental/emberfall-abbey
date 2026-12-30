@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the APK does before the engine wakes. Android 10 and later with Vulkan 1.1: Vulkan. Everything older: OpenGL ES 3.2. Neither: GateActivity says so and closes. There is no setting for it -->
+<root xmlns:android="http://schemas.android.com/apk/res/android">
+	<!-- the drivers of Android 9 are not trusted with Vulkan: the engine is told that there is none, before it asks -->
+	<gameActivityReadMetadataAdditions>
+		<insert>
+		if (android.os.Build.VERSION.SDK_INT &lt; 29) { VulkanVersion = 0; VulkanLevel = 0; VulkanVersionString = "0.0.0"; }
+		</insert>
+	</gameActivityReadMetadataAdditions>
+	<!-- the icon opens the gate, the gate opens the splash of the engine -->
+	<androidManifestUpdates>
+		<loopElements tag="category">
+			<setStringFromAttribute result="CategoryName" tag="$" name="android:name"/>
+			<setBoolIsEqual result="bLauncher" arg1="$S(CategoryName)" arg2="android.intent.category.LAUNCHER"/>
+			<if condition="bLauncher">
+				<true>
+					<removeAttribute tag="$" name="android:name"/>
+					<addAttribute tag="$" name="android:name" value="android.intent.category.DEFAULT"/>
+				</true>
+			</if>
+		</loopElements>
+		<addElements tag="application">
+			<activity android:name="com.emberfall.abbey.GateActivity" android:exported="true" android:label="@string/app_name" android:theme="@style/UnrealSplashTheme" android:resizeableActivity="false" android:screenOrientation="sensorLandscape">
+				<intent-filter>
+					<action android:name="android.intent.action.MAIN"/>
+					<category android:name="android.intent.category.LAUNCHER"/>
+				</intent-filter>
+			</activity>
+		</addElements>
+	</androidManifestUpdates>
+</root>

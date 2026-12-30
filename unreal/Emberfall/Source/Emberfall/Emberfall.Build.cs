@@ -6,5 +6,6 @@ public class Emberfall : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "InputDevice", "ApplicationCore", "EnhancedInput", "AIModule", "NavigationSystem", "RHI", "UMG", "ProceduralMeshComponent", "Slate", "SlateCore", "Niagara", "Json", "JsonUtilities", "AssetRegistry" });
+		if (Target.Platform == UnrealTargetPlatform.Android) AdditionalPropertiesForReceipt.Add("AndroidPlugin", System.IO.Path.Combine(ModuleDirectory, "Emberfall_UPL.xml")); // which renderer, and the notice for a telephone that has neither
 	}
 }
