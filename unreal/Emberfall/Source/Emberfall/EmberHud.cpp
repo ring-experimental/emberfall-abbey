@@ -77,6 +77,14 @@ public:
 			for (int32 I = 0; I < 46; I++) { const float S = FMath::Frac(I * .618f), Q = FMath::Frac(I * .377f + T * (.05f + .07f * S)); const float X = (FMath::Frac(I * .7548f) + .035f * FMath::Sin(T * (.7f + S) + I)) * Sz.X, Y = (1.05f - Q * 1.1f) * Sz.Y, R = (.10f + .22f * S) * U; Round(X, Y, R, R, FVector4(R / 2, R / 2, R / 2, R / 2), FLinearColor(1, .34f + .2f * S, .06f, In * Go * FMath::Sin(Q * PI) * .85f), FLinearColor(0, 0, 0, 0), 0, 3); }
 			const float A = FMath::Clamp((T - .7f) / 1.1f, 0.f, 1.f) * Go, X = 9 * U; Text(TEXT("잿불 수도원"), X, 36 * U, 11.5f, FLinearColor(.92f, .80f, .62f, A)); Text(TEXT("E M B E R F A L L   A B B E Y"), X + .6f * U, 52.5f * U, 2.4f, FLinearColor(.75f, .48f, .22f, A)); Round(X + .6f * U, 57.6f * U, 46 * U * A, FMath::Max(1.f, U * .14f), FVector4(0, 0, 0, 0), FLinearColor(.6f, .32f, .12f, .8f * A), FLinearColor(0, 0, 0, 0), 0, 3); return L + 6;
 		}
+		if (Gm->LoadT >= 0) // on the way to another place
+		{
+			const float T = Gm->LoadT, A = FMath::Clamp(T / .35f, 0.f, 1.f) * (1 - FMath::Clamp(Gm->LoadOut / .4f, 0.f, 1.f)), X = 6 * U, Zm = 1.03f + FMath::Min(T, 12.f) * .004f; const FLinearColor Bone(.86f, .78f, .66f, A), Ember(1, .42f, .12f, A); Box(0, 0, Sz.X, Sz.Y, FLinearColor::Black);
+			if (Gm->LoadPic) { const double Ph = FMath::Max(Sz.Y, Sz.X * 9 / 16) * Zm; const FVector2D Ps(Ph * 16 / 9, Ph); FSlateBrush B; B.SetResourceObject(Gm->LoadPic); B.ImageSize = Ps; B.DrawAs = ESlateBrushDrawType::Image; FSlateDrawElement::MakeBox(Out, L + 2, Geo.ToPaintGeometry(Ps, FSlateLayoutTransform((Sz - Ps) / 2)), &B, ESlateDrawEffect::None, FLinearColor(.8f, .8f, .8f, A)); }
+			{ TArray<FSlateGradientStop> St; for (auto Q : { FVector2D(0, 0), FVector2D(.45f, .72f), FVector2D(1, .95f) }) St.Add(FSlateGradientStop(FVector2D(0, 52 * U * Q.X), FLinearColor(.006f, .004f, .004f, Q.Y * A))); FSlateDrawElement::MakeGradient(Out, L + 3, Geo.ToPaintGeometry(FVector2D(Sz.X, 52 * U), FSlateLayoutTransform(FVector2D(0, 48 * U))), St, Orient_Horizontal); }
+			L += 3; Text(Gm->LoadAt, X, 67 * U, 2.1f, Ember); Text(Gm->LoadS, X, 70 * U, 5.4f, Bone); const auto Ls = Wrap(Gm->LoadTip, 2.1f, Sz.X - 2 * X - 18 * U); for (int32 I = 0; I < Ls.Num(); I++) Text(Ls[I], X, (81.5f + I * 3.8f) * U, 2.1f, FLinearColor(.74f, .67f, .56f, A)); Text(TEXT("불러오는 중"), Sz.X - X, 88.6f * U, 1.8f, FLinearColor(.62f, .55f, .45f, A * (.7f + .3f * FMath::Cos(T * 3))), 1);
+			const float W = Sz.X - 2 * X, Th = FMath::Max(2.f, U * .3f); Box(X, 93.5f * U, W, Th, FLinearColor(.3f, .25f, .2f, .5f * A)); Box(X, 93.5f * U, W * Gm->LoadP, Th, Ember); return L + 6;
+		}
 		if (Gm->Scr == EScr::Film)
 		{
 			const auto& F = Gm->Film; Box(0, 0, Sz.X, 9 * U, FLinearColor::Black); Box(0, Sz.Y - 9 * U, Sz.X, 9 * U, FLinearColor::Black); if (Gm->Fade > 0) FSlateDrawElement::MakeBox(Out, L + 1, Geo.ToPaintGeometry(), Wh, ESlateDrawEffect::None, FLinearColor(0, 0, 0, Gm->Fade));

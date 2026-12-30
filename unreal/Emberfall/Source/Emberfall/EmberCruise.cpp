@@ -136,9 +136,9 @@ void AEmCruise::Above(float Dt)
 }
 void AEmCruise::Row()
 {
-	auto* Gm = G(); const bool bFirst = !Has(TEXT("seen")); P()->ToFree(); Gm->Sound(TEXT("splash"), nullptr, 1, .8f); Gm->Curtain = [this, bFirst] { auto* M = G(); M->GoTo(TEXT("aft")); M->SpawnAll(); const auto& L = List(TEXT("ARRIVE")); ToSpot(Num(L, 0), Num(L, 1), Num(L, 2), Num(L, 3)); M->Quest(); M->Store(); if (bFirst) { M->Later.Add({ 2, [M] { M->Toast(TEXT("바다가 삼켰던 배가, 안개 속에 그대로 떠 있었다.")); } }); M->Later.Add({ 6, [M] { M->Toast(TEXT("불은 모두 꺼져 있었다. 누군가 일부러 끈 것처럼.")); } }); } };
+	auto* Gm = G(); const bool bFirst = !Has(TEXT("seen")); P()->ToFree(); Gm->Sound(TEXT("splash"), nullptr, 1, .8f); Gm->Bound = TEXT("aft"); Gm->Curtain = [this, bFirst] { auto* M = G(); M->GoTo(TEXT("aft")); M->SpawnAll(); const auto& L = List(TEXT("ARRIVE")); ToSpot(Num(L, 0), Num(L, 1), Num(L, 2), Num(L, 3)); M->Quest(); M->Store(); if (bFirst) { M->Later.Add({ 2, [M] { M->Toast(TEXT("바다가 삼켰던 배가, 안개 속에 그대로 떠 있었다.")); } }); M->Later.Add({ 6, [M] { M->Toast(TEXT("불은 모두 꺼져 있었다. 누군가 일부러 끈 것처럼.")); } }); } };
 }
-void AEmCruise::Ashore() { P()->ToFree(); G()->Sound(TEXT("splash"), nullptr, .9f, .8f); G()->Curtain = [this] { auto* M = G(); M->GoTo(TEXT("beach")); M->SpawnAll(); const auto B = Nums(J->GetObjectField(TEXT("BEACH")), TEXT("back")); FVector W = EmAt(B[0], 12, B[1]); W.Z = M->Floor(W); auto* Q = P(); Q->Place(W, B[2]); Q->ToFree(); Q->CamYaw = EmWrap(B[2] + PI); Q->CamPitch = .1f; Q->Lock = nullptr; M->Quest(); M->Store(); }; }
+void AEmCruise::Ashore() { P()->ToFree(); G()->Bound = TEXT("beach"); G()->Sound(TEXT("splash"), nullptr, .9f, .8f); G()->Curtain = [this] { auto* M = G(); M->GoTo(TEXT("beach")); M->SpawnAll(); const auto B = Nums(J->GetObjectField(TEXT("BEACH")), TEXT("back")); FVector W = EmAt(B[0], 12, B[1]); W.Z = M->Floor(W); auto* Q = P(); Q->Place(W, B[2]); Q->ToFree(); Q->CamYaw = EmWrap(B[2] + PI); Q->CamPitch = .1f; Q->Lock = nullptr; M->Quest(); M->Store(); }; }
 void AEmCruise::Offer(FEmOffer Try)
 {
 	auto* Gm = G(); if (!bOn) { if (!Gm->Deep && Open() && Skiff && !Gm->InCombat()) { const auto A = Nums(J->GetObjectField(TEXT("BEACH")), TEXT("at")); FVector W = EmAt(A[0], 0, A[1]); W.Z = P()->Feet().Z; Try(W, 4.1f, TEXT("구명정을 저어 나가기"), [this] { Row(); }); } return; }
