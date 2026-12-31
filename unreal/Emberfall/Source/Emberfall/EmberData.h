@@ -32,7 +32,7 @@ struct FEmArea { FName Id, Mus; FString Name; TMap<FName, float> Amb; };
 struct FEmWayside { FString Name, Text; FVector P; };
 struct FEmBoss { FEmSpawn At; FName Area, Mus; float X0 = 0, X1 = 0, Z0 = 0, Z1 = 0; TArray<FName> Drop; };
 struct FEmGrip { FTransform R, L; };
-struct FEmDiff { float Dmg = .85f, Tel = 1, Parry = .27f, Gap = .55f, Cd = 1.2f; int32 Att = 1; FString Name; };
+struct FEmDiff { float Dmg = .85f, Tel = 1, Parry = .27f, Gap = .55f, Cd = 1.2f; int32 Att = 1; FString Name, Desc; float Drink = 0, Guard = 0, Combo = 0, Delay = 0, Catch = 0, Boss = 1, Early = 1; /* habits of the harder steps, see data.py; none of them for a beginner */ };
 
 struct FEmData
 {

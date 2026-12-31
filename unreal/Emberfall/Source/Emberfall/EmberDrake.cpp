@@ -124,7 +124,7 @@ void AEmDrake::TickAttack(float Dt)
 }
 void AEmDrake::Finish()
 {
-	const auto& M = *Mv; if (M.Wing > 0) Flap(false); Douse(); if (!M.Next.IsNone() && Alive()) if (const auto* N = D.Moves.FindByPredicate([&](const FEmMove& Q) { return Q.Id == M.Next; })) { const float S = Side; BeginMove(N); Side = -S; return; } Cooldown = FMath::Max(M.Rest, Rr(D.Cd.X, D.Cd.Y) * (Phase > 1 ? .75f : 1) * (D.bBoss ? 1 : FEmData::Get().Diff.Cd)); if (!D.bBoss) G()->AtkGap = FEmData::Get().Diff.Gap; Set(EEm::Chase); Loco("idle");
+	const auto& M = *Mv; if (M.Wing > 0) Flap(false); Douse(); if (!M.Next.IsNone() && Alive()) if (const auto* N = D.Moves.FindByPredicate([&](const FEmMove& Q) { return Q.Id == M.Next; })) { const float S = Side; BeginMove(N); Side = -S; return; } Cooldown = FMath::Max(M.Rest, Rr(D.Cd.X, D.Cd.Y) * (Phase > 1 ? .75f : 1) * (D.bBoss ? FEmData::Get().Diff.Boss : FEmData::Get().Diff.Cd)); if (!D.bBoss) G()->AtkGap = FEmData::Get().Diff.Gap; Set(EEm::Chase); Loco("idle");
 }
 void AEmDrake::AfterAttack(float Dt) { float F = Lunge(Mv->Ln, T, 1); if (F > 0 && !D.bBoss && Dist() < .7f) F = 0; if (F < 0 && Edge(-1)) F = 0; Locomote(Dt, EmDir(Yaw) * F, false); }
 void AEmDrake::Cue() { const FVector W = Mv && Mv->Part == "paw" ? G_[Side > 0 ? GHr : GHl] : Mv && Mv->Part == "tail" ? Tail_[9] : Mouth; G()->Glint(W); G()->OnCue(this); }

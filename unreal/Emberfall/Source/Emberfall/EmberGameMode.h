@@ -27,7 +27,7 @@ struct FEmGleam { TWeakObjectPtr<class UPointLightComponent> L; float I, Life, A
 struct FEmCircle { TWeakObjectPtr<class UDecalComponent> D; TWeakObjectPtr<class UMaterialInstanceDynamic> M; float Life, Age = 0; };
 enum class EScr : uint8 { Play, Title, Pause, Talk, Panel, Film };
 struct FEmFilm { float T = 0, Dur = 0, From = 0, Per = 3; TFunction<void(float, FVector&, FVector&, float&)> Up; TFunction<void()> End; TArray<FString> L; bool bOut = false, bHard = false; }; // a moving picture with words under it
-enum class EPage : uint8 { Main, Set, Ctl, Cred, Shrine, Level, Warp, Share, Shop, Smith, Ask, Gear, Journal, Map };
+enum class EPage : uint8 { Main, Set, Ctl, Cred, New, Shrine, Level, Warp, Share, Shop, Smith, Ask, Gear, Journal, Map };
 struct FEmPlanWord { FString N; FVector2D P; }; struct FEmPlanFloor { FString Name; float Lo = -999, Hi = 999; TArray<FEmPlanWord> T; }; struct FEmPlan { FName Key; FString Name; float Ox = 0; FBox2D R; TArray<FEmPlanFloor> F; }; // Data/maps.json: metres of the place
 struct FEmItem { FString N, V, Sub; bool bOff = false; TFunction<void()> Do; TFunction<void(int32)> Side; TFunction<FString()> Text; TFunction<float()> K; };
 struct FEmOpt { float Master = 1, Music = 1, Sfx = 1, Mouse = 1, Pad = 1; bool bInvY = false, bRumble = true, bRT = true, bBlur = true, bGrain = true, bFps = false, bHint = true, bNum = true, bQuiet = false; int32 Gfx = 2 /* 3: each part by itself */, Grp[6] = { 2, 2, 2, 2, 2, 2 } /* textures, shadows, light, mirrors, effects, plants */, Scale = 0, Icons = -1; float Bright = 1, Shake = 1, Fov = 52, Touch = 1, TouchSize = 1, TouchSee = .6f; FName Diff = TEXT("normal"); };
