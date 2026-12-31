@@ -27,6 +27,3 @@ rc('../Foliage/Tree_01/sm_Tree_01_01', -13.5, 74.5, 200, .75, -20); rc('Rubble_0
 for k, n in enumerate(('ChapelColumn_01/sm_ChapelColumn_01_04', 'ChapelColumn_02/sm_ChapelColumn_02_02', 'ChapelColumn_01/sm_ChapelColumnPedestal_01_01', 'ChapelColumn_01/sm_ChapelColumn_01_04', 'ChapelColumn_01/sm_ChapelColumnPedestal_01_02', 'ChapelColumn_02/sm_ChapelColumn_02_01', 'ChapelColumn_01/sm_ChapelColumnPedestal_01_01')):
     g = math.radians(-70 + k * 40); rc(n, 15.5 + math.cos(g) * 7.4, 63 + math.sin(g) * 6.4, k * 47, 1, -22, (random.uniform(-4, 4), random.uniform(-4, 4)))
 rc('Rubble_01/sm_Rubble_01_01', 20.4, 66.4, 100, 1.1, -12); rc('Column_01/sm_Column_01_01', 10.6, 57.2, 15, 1, 28, (80, 0))
-
-# --- the pier of the gate tower is a scan without an end: masonry behind the patched face, so that nobody looks past its edge into the shell
-a = put(load('/Engine/BasicShapes/Cube'), V(280, 7130, 2750), RO(0, 0, 0), V(1.68, .56, 11), m=mat('mend'), label='pier_core'); a.set_actor_rotation(unreal.MathLibrary.make_rot_from_zx(V(.009, 0, 1), V(1, 0, 0)), False)

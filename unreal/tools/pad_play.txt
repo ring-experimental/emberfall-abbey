@@ -1,6 +1,8 @@
 # a pilgrimage from the title with the pad alone, then the pause screen
 wait 2
 tap Gamepad_FaceButton_Bottom
+wait .4
+tap Gamepad_FaceButton_Bottom
 wait 3
 say begun
 axis Gamepad_LeftY 1

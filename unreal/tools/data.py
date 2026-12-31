@@ -33,6 +33,13 @@ if os.path.exists(R + '/Export/anim/sweep.json'):
     for e in g['ENEMIES'].values():
         for m in e.get('moves', []):
             if m.get('clip') == 'spin' and e['char'] in ('guard', 'captain', 'harpooner'): m.pop('arc', None); m.update(clip='sweep', win=[[.46, .7], [1.06, 1.28]], tr=.4, m=round(m['m'] * .8, 2), ln=[.42, .68, m['ln'][2]], end=1.9)
+g['DIALOG']['nun']['fourth'].append('우물은 내진 한가운데, 석상이 서 있던 자리에 열려 있습니다. 채비가 되면 그리로 내려가 주세요. …부디, 돌아와 주시고요.') # says where the way goes on
+# how hard it is. 'normal' is the beginner's step: its numbers are those of the browser game and must stay. Each step above keeps what the one below has and adds a habit:
+# drink: goes for whoever drinks | guard: heavy blows against a shield that stays up | combo: a second blow out of the first | delay: holds the blow back, never the same rhythm | early, boss: bosses rage sooner and rest less | catch: waits for a roll that comes before the flash
+E_ = g['DIFF']; E_['easy']['desc'] = '맞아도 덜 아프고, 적이 더 오래 뜸을 들인다'; E_['normal'].update(name='초보', desc='처음 걷는 순례자의 길. 적은 한 번에 하나씩 덤빈다')
+E_['skilled'] = dict(name='숙련', dmg=.95, tel=.92, parry=.25, att=2, gap=.4, cd=1.1, drink=.5, guard=1.5, combo=0, delay=0, catch=0, boss=.94, early=1, desc='둘이 함께 덤비고, 성배를 마시는 틈과 오래 든 방패를 노린다')
+E_['hard'] = dict(name='고난', dmg=1.05, tel=.86, parry=.22, att=2, gap=.25, cd=1, drink=.75, guard=2.5, combo=.35, delay=.3, catch=0, boss=.86, early=1.12, desc='숙련에 더해, 공격을 이어 붙이고 엇박자로 친다. 우두머리가 일찍 격노한다')
+E_['master'] = dict(name='재앙', dmg=1.15, tel=.8, parry=.19, att=3, gap=.1, cd=.88, drink=1, guard=4, combo=.6, delay=.45, catch=.6, boss=.75, early=1.25, desc='고난에 더해, 셋이 함께 덤비고 성급한 구르기를 기다렸다가 친다')
 json.dump(g, open(O + 'game.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); json.dump(c, open(O + 'chars.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from layout_fix import layout; L = layout(D + 'layout.json'); json.dump({'shrines': L['source']['shrines'], 'chests': L['source']['chests']}, open(O + 'places.json', 'w'))
 P = json.load(open(D + 'golem_probe.json')); name = {'idle': 'idle1', 'walk': 'walkF', 'run': 'jogF', 'left': 'walkL', 'right': 'walkR', 'back': 'walkB', 'hit': 'gethit1', 'hit2': 'gethit3', 'guardbreak': 'gethit2', 'death': 'death2', 'death2': 'death3', **{f'attack{i}': f'attack{i}' for i in range(1, 6)}}

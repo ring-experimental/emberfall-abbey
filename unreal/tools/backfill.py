@@ -71,13 +71,27 @@ for _ in range(110):
 C = np.where(F, np.maximum(np.minimum(C, env), M - .3), C); F = F & (C > M + .05); Z = np.where(F, C, M); d = np.zeros((NY, NX)); e = F.copy()
 for _ in range(14): d += e; e = sweep(e.astype(float), disc(G), np.minimum, 0) > 0
 for _ in range(16): Q = np.pad(Z, 1, mode='edge'); A = (Q[:-2, 1:-1] + Q[2:, 1:-1] + Q[1:-1, :-2] + Q[1:-1, 2:]) / 4; Z = np.where(F, np.minimum(A, C), Z)
+Zo = sweep(sweep(np.where(F, Z, M), disc(1.6), np.minimum, 999), disc(1.6), np.maximum, -99); Z = np.where(F, np.minimum(Z, np.maximum(Zo, M - .3) + .2), Z) # no witches' hats
 hem = (sweep(F.astype(float), disc(G * 1.5), np.maximum, 0) > 0) & ~F; on = F | hem
 for jj, ii in zip(*np.nonzero(F)): q = Vector((gx[ii] * .8, gy[jj] * .8, 1)); Z[jj, ii] += (noise.fractal(q, .9, 2.1, 4) * .22 - .12) * min(1, d[jj, ii] / 3) - .03 - .3 * min(1, d[jj, ii] / 10)
 top_ = sweep(np.where(F, Z, -99.), disc(G * 1.5), np.maximum, -99); Z = np.where(hem, np.minimum(np.minimum(M, C) - .35, top_ - .12), Z) # never up the side of a rock
 ix = -np.ones((NY, NX), int); ix[on] = np.arange(on.sum()); vs = [(gx[ii] + .06 * noise.noise(Vector((gx[ii] * 3, gy[jj] * 3, 7))), -(gy[jj] + .06 * noise.noise(Vector((gx[ii] * 3, gy[jj] * 3, 19)))), Z[jj, ii]) for jj, ii in zip(*np.nonzero(on))]
 fs = [(ix[y, x], ix[y + 1, x], ix[y + 1, x + 1], ix[y, x + 1]) for y, x in zip(*np.nonzero(on[:-1, :-1] & on[1:, :-1] & on[:-1, 1:] & on[1:, 1:])) if (F[y, x] or F[y + 1, x] or F[y, x + 1] or F[y + 1, x + 1]) and np.ptp(Z[y:y + 2, x:x + 2]) < 1.1] # nor down it
-bpy.ops.wm.read_factory_settings(use_empty=True); m = bpy.data.meshes.new('backfill'); m.from_pydata(vs, [], fs); m.update(); o = bpy.data.objects.new('backfill', m); bpy.context.collection.objects.link(o); o.select_set(True); bpy.context.view_layer.objects.active = o
-if sum(p.normal.z for p in m.polygons) < 0: m.flip_normals()
+bpy.ops.wm.read_factory_settings(use_empty=True); m = bpy.data.meshes.new('backfill'); m.from_pydata(vs, [], fs); m.update(); 
+import bmesh # the rim: cut from a grid it was a saw. Drawn smooth, and with a hem of rock hanging down from it, so that nobody looks under the sheet
+bm = bmesh.new(); bm.from_mesh(m); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+for _ in range(10):
+    q = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary), Vector()) / 2 for v in bm.verts if sum(e.is_boundary for e in v.link_edges) == 2}
+    for v, c in q.items(): v.co = v.co.lerp(c, .5)
+for k in (.35, .45): # short: a long one hangs like a plank in the hollows below
+    r_ = bmesh.ops.extrude_edge_only(bm, edges=[e for e in bm.edges if e.is_boundary and (k == .35 or e.tag)]); nv = [g for g in r_['geom'] if isinstance(g, bmesh.types.BMVert)]; ns = set(nv)
+    for e in bm.edges: e.tag = False
+    for v in nv: v.co.z -= k; v.co += Vector((noise.noise(v.co * .7), noise.noise(v.co * .7 + Vector((9, 0, 0))), 0)) * .22
+    for g in r_['geom']:
+        if isinstance(g, bmesh.types.BMEdge): g.tag = True
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(m); bm.free(); m.update()
+o = bpy.data.objects.new('backfill', m); bpy.context.collection.objects.link(o); o.select_set(True); bpy.context.view_layer.objects.active = o
+if sum(p.normal.z * p.area for p in m.polygons) < 0: m.flip_normals()
 for p in m.polygons: p.use_smooth = True
 bpy.ops.export_scene.gltf(filepath=R + 'Export/cores/backfill.glb', use_selection=True, export_materials='NONE')
 # ---- does it open a way that was shut? pieces of the walkable ground before, and joined over the fill

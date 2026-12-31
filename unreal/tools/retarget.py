@@ -1,4 +1,4 @@
-# the pilgrim's clips on the Polyphoria paladin (UE5 skeleton) -> /Game/Emberfall/Chars/pilgrim/A_<clip>, and how weapons sit in his hands -> Data/grip.json
+# the pilgrim's clips on the Polyphoria paladin (UE5 skeleton) -> /Game/Emberfall/Chars/pilgrim/A_<clip>, and how weapons sit in his hands -> Data/grip.json (deletes the folder: afterwards run clip_export.py and clip_fix.py again, or his weapons go through his body)
 import unreal, json, os
 R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); EL = unreal.EditorAssetLibrary; AT = unreal.AssetToolsHelpers.get_asset_tools(); D = '/Game/Emberfall/Chars/pilgrim'; ST = unreal.RetargetSourceOrTarget
 SM = unreal.load_asset('/Game/Emberfall/Chars/player/player/SkeletalMeshes/player'); TM = unreal.load_asset('/Game/Polyphoria/Polyphoria/Paladin/Meshes/UE5/Male/SK_ma_pala_combine_a')
