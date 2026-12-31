@@ -33,6 +33,7 @@ if os.path.exists(R + '/Export/anim/sweep.json'):
     for e in g['ENEMIES'].values():
         for m in e.get('moves', []):
             if m.get('clip') == 'spin' and e['char'] in ('guard', 'captain', 'harpooner'): m.pop('arc', None); m.update(clip='sweep', win=[[.46, .7], [1.06, 1.28]], tr=.4, m=round(m['m'] * .8, 2), ln=[.42, .68, m['ln'][2]], end=1.9)
+g['DIALOG']['nun']['fourth'].append('우물은 내진 한가운데, 석상이 서 있던 자리에 열려 있습니다. 채비가 되면 그리로 내려가 주세요. …부디, 돌아와 주시고요.') # says where the way goes on
 json.dump(g, open(O + 'game.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); json.dump(c, open(O + 'chars.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from layout_fix import layout; L = layout(D + 'layout.json'); json.dump({'shrines': L['source']['shrines'], 'chests': L['source']['chests']}, open(O + 'places.json', 'w'))
 P = json.load(open(D + 'golem_probe.json')); name = {'idle': 'idle1', 'walk': 'walkF', 'run': 'jogF', 'left': 'walkL', 'right': 'walkR', 'back': 'walkB', 'hit': 'gethit1', 'hit2': 'gethit3', 'guardbreak': 'gethit2', 'death': 'death2', 'death2': 'death3', **{f'attack{i}': f'attack{i}' for i in range(1, 6)}}

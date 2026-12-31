@@ -5,9 +5,11 @@
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -29,6 +31,24 @@ void AEmFolk::Tick(float Dt)
 	if (!bFly && G() && G()->Player) { const bool bNear = Flat(G()->Player) < 5; Turn(bNear ? EmYawOf(G()->Player->GetActorLocation() - GetActorLocation()) : Home, bNear ? 2.2f : 1, Dt); } Super::Tick(Dt); if (!bFly) Locomote(Dt, FVector::ZeroVector, false);
 }
 
+// Sister Adel has no clips, only a head and two eyes that turn (tools/nun.py). Who comes near is followed by the eyes first, then the head; where the neck does not reach she turns round
+void AEmGameMode::GazeTick(float Raw)
+{
+	if (!Nun || Deep) return; auto& Z = Gaze; const FVector At = Nun->GetComponentLocation(), To = Player->GetMesh()->GetBoneLocation(TEXT("head")) + FVector(0, 0, 9); const float Far = FVector::Dist2D(At, To); if (Far > 4000) return; const bool bNear = Player->Alive() && Far < 600;
+	const float Want = bNear ? EmYawOf(To - At) : Z.Home, Off = EmWrap(Want - Z.Yaw); if (FMath::Abs(Off) > (bNear ? .7f : .02f)) Z.bTurn = true; else if (FMath::Abs(Off) < .06f) Z.bTurn = false; if (Z.bTurn) Z.Yaw = EmWrap(Z.Yaw + FMath::Clamp(Off * EmDamp(3, Raw), -1.5f * Raw, 1.5f * Raw));
+	Nun->SetWorldRotation(FRotator(0, -FMath::RadiansToDegrees(Z.Yaw), 0));
+	// in her own space she faces +Y; the eyes of the scan are painted askance, Look is where each of them points as it was made
+	static const FVector Look[2] = { FVector(.340, .921, -.191).GetSafeNormal(), FVector(.346, .916, -.204).GetSafeNormal() }; auto Way = [](const FVector& D) { return FVector2f(FMath::Atan2(D.X, D.Y), FMath::Atan2(D.Z, D.Size2D())); };
+	const FVector Mid = (Z.Eye[0].GetLocation() + Z.Eye[1].GetLocation()) / 2; const FVector2f A = bNear ? Way(Nun->GetComponentTransform().InverseTransformPosition(To) - Mid) : FVector2f::ZeroVector; Z.HeadA += (FMath::Clamp(A.X, -.8f, .8f) - Z.HeadA) * EmDamp(4, Raw); Z.HeadP += (FMath::Clamp(A.Y, -.3f, .3f) - Z.HeadP) * EmDamp(4, Raw);
+	const FQuat H = FQuat(FVector::UpVector, -Z.HeadA) * FQuat(FVector::ForwardVector, Z.HeadP); FTransform T = Z.Head; T.SetRotation(H * T.GetRotation()); Nun->SetBoneTransformByName("head", T, EBoneSpaces::ComponentSpace);
+	for (int32 I = 0; I < 2; I++)
+	{
+		const FVector O = Z.Head.GetLocation() + H.RotateVector(Z.Eye[I].GetLocation() - Z.Head.GetLocation()); if (!I) { const FVector2f E = bNear ? Way(H.UnrotateVector(Nun->GetComponentTransform().InverseTransformPosition(To) - (Z.Head.GetLocation() + H.RotateVector(Mid - Z.Head.GetLocation())))) : FVector2f::ZeroVector; Z.EyeA += (FMath::Clamp(E.X, -.36f, .36f) - Z.EyeA) * EmDamp(16, Raw); Z.EyeP += (FMath::Clamp(E.Y, -.22f, .2f) - Z.EyeP) * EmDamp(16, Raw); }
+		const FVector D(FMath::Sin(Z.EyeA) * FMath::Cos(Z.EyeP), FMath::Cos(Z.EyeA) * FMath::Cos(Z.EyeP), FMath::Sin(Z.EyeP)); Nun->SetBoneTransformByName(I ? "eye_l" : "eye_r", FTransform(H * FQuat::FindBetweenNormals(Look[I], D) * Z.Eye[I].GetRotation(), O, Z.Eye[I].GetScale3D()), EBoneSpaces::ComponentSpace);
+	}
+	static const bool bLog = FString(FCommandLine::Get()).Contains(TEXT("-EmGaze")); static float Lt = 0; if (bLog && (Lt += Raw) > .5f) { Lt = 0; const FVector D = Nun->GetComponentTransform().TransformVectorNoScale(H.RotateVector(FVector(FMath::Sin(Z.EyeA) * FMath::Cos(Z.EyeP), FMath::Cos(Z.EyeA) * FMath::Cos(Z.EyeP), FMath::Sin(Z.EyeP)))); const FVector E = Nun->GetComponentTransform().TransformPosition(Z.Head.GetLocation() + H.RotateVector(Mid - Z.Head.GetLocation())); UE_LOG(LogTemp, Display, TEXT("EMBER gaze misses him by %.1f degrees; body %.0f head %.0f eyes %.0f, %.1f m, near %d"), FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(D | (To - E).GetSafeNormal(), -1., 1.))), FMath::RadiansToDegrees(Z.Yaw), FMath::RadiansToDegrees(Z.HeadA), FMath::RadiansToDegrees(Z.EyeA), Far / 100, bNear); }
+}
+
 // ---------------------------------------------------------------- places
 FName AEmGameMode::AreaOf(const FVector& P) const
 {
@@ -46,7 +66,7 @@ void AEmGameMode::SetPlaces()
 {
 	const auto& D = FEmData::Get(); auto* Root = Fx->GetRootComponent(); FActorSpawnParameters S; S.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	auto Post = [&](const FVector& P, float R, float H) { auto* C = NewObject<UCapsuleComponent>(Fx.Get()); C->SetupAttachment(Root); C->InitCapsuleSize(R, H); C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); C->SetCollisionObjectType(ECC_WorldDynamic); C->SetCollisionResponseToAllChannels(ECR_Ignore); C->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block); C->CanCharacterStepUpOn = ECB_No; C->RegisterComponent(); C->SetWorldLocation(P + FVector(0, 0, H)); };
-	{ const FVector P = Ground(-38.2f, 14.7f); for (const TCHAR* N : { TEXT("nun") }) if (auto* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Emberfall/Props/nun/nun/StaticMeshes/%s.%s"), N, N))) { auto* C = NewObject<UStaticMeshComponent>(Fx.Get()); C->SetupAttachment(Root); C->SetStaticMesh(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->RegisterComponent(); C->SetWorldLocationAndRotation(P, FRotator(0, -FMath::RadiansToDegrees(2.05f), 0)); } Post(P, 34, 85); Npcs.Add({ "nun", P, 1.42f }); }
+	{ const FVector P = Ground(-38.2f, 14.7f); if (auto* M = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Emberfall/Chars/nun/nun/SkeletalMeshes/nun.nun"))) { auto* C = NewObject<UPoseableMeshComponent>(Fx.Get()); C->SetupAttachment(Root); C->SetSkinnedAssetAndUpdate(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->RegisterComponent(); C->SetWorldLocationAndRotation(P, FRotator(0, -FMath::RadiansToDegrees(Gaze.Yaw), 0)); Nun = C; Gaze.Head = C->GetBoneTransformByName("head", EBoneSpaces::ComponentSpace); Gaze.Eye[0] = C->GetBoneTransformByName("eye_r", EBoneSpaces::ComponentSpace); Gaze.Eye[1] = C->GetBoneTransformByName("eye_l", EBoneSpaces::ComponentSpace); } else UE_LOG(LogTemp, Error, TEXT("EMBER no nun")); Post(P, 34, 85); Npcs.Add({ "nun", P, 1.42f }); }
 	{ const FVector P = Ground(-31.4f, 17); auto* F = GetWorld()->SpawnActor<AEmFolk>(P + FVector(0, 0, 100), FRotator::ZeroRotator, S); F->Begin("paladin", P, -2.4f, .97f, "idle_relax"); F->Equip(true, TEXT("mace")); Folk.Add(F); Post(P, 38, 92); Npcs.Add({ "monk", P, 1.62f }); }
 	{ const FVector P = EmAt(142, 74, -74); auto* F = GetWorld()->SpawnActor<AEmFolk>(P, FRotator::ZeroRotator, S); F->Begin("dragon", P, 0, 1, "fly"); F->bFly = true; F->SetActorEnableCollision(false); F->GetCharacterMovement()->DisableMovement(); Folk.Add(F); } // circles the far keep
 	for (int32 I = 0; I < D.ChestAt.Num() && I < D.Gifts.Num(); I++) { FEmChest Q; Q.I = I; Q.Gift = D.Gifts[I]; AddChest(FVector(D.ChestAt[I]), D.ChestAt[I].W, Q); }
@@ -66,7 +86,7 @@ void AEmGameMode::RpgTick(float Dt)
 	for (auto& W : Walls) { const float To = bShow || (bBossOn && BossB && BossB->Area == W.Area) ? 1 : W.Area == TEXT("abbey") && bShut ? .8f : 0; W.K = FMath::FInterpConstantTo(W.K, To, Raw, 1.1f); if (!W.C.IsValid()) continue; W.C->SetVisibility(W.K > 0); if (W.K > 0) W.M->SetScalarParameterValue(TEXT("On"), W.K); }
 	if (bShut) if (auto* B = FEmData::Get().Bosses.Find("stelae")) { const float M = 45, X0 = B->X0 * 100 - M, X1 = B->X1 * 100 + M, Z0 = B->Z0 * 100 - M, Z1 = B->Z1 * 100 + M; if (P.X > X0 && P.X < X1 && P.Y > Z0 && P.Y < Z1) { const float D[] = { float(P.X - X0), float(X1 - P.X), float(P.Y - Z0), float(Z1 - P.Y) }; int32 I = 0; for (int32 K = 1; K < 4; K++) if (D[K] < D[I]) I = K; FVector Q = P; (I < 2 ? Q.X : Q.Y) = I == 0 ? X0 : I == 1 ? X1 : I == 2 ? Z0 : Z1; Player->SetActorLocation(Q, true); } }
 	static float Slow_ = 0; if ((Slow_ -= Raw) < 0) { Slow_ = .4f; for (auto* E : Foes) { const bool bF = !E->bGone && E->Flat(Player) > 75 && (E->Unaware() || E->State == EEm::Wait); if (bF != E->bFar) { E->bFar = bF; E->SetActorTickEnabled(!bF); E->SetActorHiddenInGame(bF); if (auto* M = E->GetMesh()) M->SetComponentTickEnabled(!bF); E->GetCharacterMovement()->SetComponentTickEnabled(!bF); } } if (!Rec.F.Contains("hubSeen") && Here == TEXT("hub") && bBegun) { Rec.F.Add("hubSeen", 1); Quest(); } }
-	if (Scr == EScr::Talk) TalkTick(Raw);
+	GazeTick(Raw); if (Scr == EScr::Talk) TalkTick(Raw);
 }
 
 // ---------------------------------------------------------------- what is given
@@ -91,7 +111,7 @@ void AEmGameMode::Quest(bool bQuiet)
 	if (Fl("c.ember") && Fl("nun6")) Start("main6"); if (Q.Contains("main6")) { Q["main6"] = Fl("captain") ? 4 : Fl("s.w3") ? 3 : Fl("rowen") ? 2 : Fl("s.seen") ? 1 : 0; if (Fl("nun7")) Done("main6"); }
 	auto Go = [&](const FString& T, float X, float Z) { GoalText = T; GoalAt = EmAt(X, 0, Z); bGoal = true; }; auto St = [&](FName N, int32 I) { return D.Quests[N].Steps[I]; }; GoalText.Reset(); bGoal = false;
 	if (Q.Contains("main1")) { if (Q["main1"]) Go(St("main1", 1), -36, 12); else Go(St("main1", 0), -3, 62); } else if (Q.Contains("main2")) Go(!A && !B ? FString(TEXT("두 개의 잿불을 되찾는다 (회랑 · 묘지)")) : !A ? St("main2", 0) : St("main2", 1), !A ? 18 : 66, !A ? 13 : 14); else if (Q.Contains("main3")) { if (Fl("veil")) Go(St("main3", 2), -34, -34); else Go(St("main3", 0), -36, 12); }
-	else if (Q.Contains("main4") && !(Q["main4"] == 3 && Fl("c.seen"))) { const int32 I = Q["main4"]; Go(St("main4", I), I == 3 ? -36 : -34, I == 3 ? 12 : -34); } else if (Q.Contains("main5")) { const int32 I = Q["main5"]; Go(St("main5", I), I == 4 ? -36 : -34, I == 4 ? 12 : -34); } else if (Q.Contains("main6")) { const int32 I = Q["main6"]; Go(St("main6", I), I == 4 ? -36 : -47.6f, I == 4 ? 12 : 129.4f); } else if (Fl("stelae")) GoalText = TEXT("고요한 수도원을 거닐어도 좋다");
+	else if (Q.Contains("main4") && !(Q["main4"] == 3 && Fl("c.seen"))) { const int32 I = Q["main4"]; if (!I && !Fl("nun4")) Go(TEXT("수녀 아델에게 네 번째 종소리를 묻는다"), -36, 12); else Go(St("main4", I), I == 3 ? -36 : -34, I == 3 ? 12 : -34); } else if (Q.Contains("main5")) { const int32 I = Q["main5"]; Go(St("main5", I), I == 4 ? -36 : -34, I == 4 ? 12 : -34); } else if (Q.Contains("main6")) { const int32 I = Q["main6"]; Go(St("main6", I), I == 4 ? -36 : -47.6f, I == 4 ? 12 : 129.4f); } else if (Fl("stelae")) GoalText = TEXT("고요한 수도원을 거닐어도 좋다");
 	if (Deep) bGoal = false; if (bNew) { UE_LOG(LogTemp, Display, TEXT("EMBER story: %s"), *GoalText); if (!bQuiet) Store(); }
 }
 TArray<FString> AEmGameMode::Journal() const { TArray<FString> L; const auto& D = FEmData::Get(); static const FName Or[] = { "main1", "main2", "main3", "main4", "main5", "main6", "side1" }; for (FName N : Or) if (auto* V = Rec.Quests.Find(N)) { const auto& Q = D.Quests[N]; L.Add(TEXT("#") + Q.Name); for (int32 I = 0; I < Q.Steps.Num(); I++) { const bool bEm = N == TEXT("main2"); const bool bDone = bEm ? Rec.Inv.FindRef(I ? "emberB" : "emberA") > 0 : I < *V; if (bEm || I <= *V) L.Add((bDone ? TEXT("●  ") : TEXT("○  ")) + Q.Steps[I]); } L.Add(FString()); } for (FName N : Or) if (Rec.Done.Contains(N)) L.Add(TEXT("-") + D.Quests[N].Name + TEXT(" — 마쳤다")); return L; }
@@ -105,6 +125,7 @@ void AEmGameMode::TalkWith(FName Who)
 {
 	const auto* N = Npcs.FindByPredicate([&](const FEmNpc& Q) { return Q.Who == Who; }); if (!N) return; Halt(); Player->ToFree(); Player->Face(N->P, 99, 1); const auto& V = FEmData::Get().Voices[Who]; auto L = [&](const TCHAR* K) { return V.L.FindRef(K); }; auto& F = Rec.F;
 	{ const FVector R = (Player->GetActorLocation() - N->P).GetSafeNormal2D(), Sd(R.Y, -R.X, 0), Hd = N->P + FVector(0, 0, N->Head * 100); float Bs = -1; static const FVector2D Try[] = { {1.9, .75}, {1.9, -.75}, {1.5, 1.2}, {1.5, -1.2}, {2.3, .2}, {1.1, 1.6}, {1.1, -1.6} }; for (auto& Q : Try) { const FVector C = Hd + (R * Q.X + Sd * Q.Y) * 100 + FVector(0, 0, 10); FHitResult H; const float K = GetWorld()->SweepSingleByObjectType(H, Hd, C, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(18)) ? H.Time : 1; if (K > Bs + .02f) { Bs = K; TalkAt = FMath::Lerp(Hd, C, K); TalkTo = Hd - Sd * 20 * FMath::Sign(Q.Y) - FVector(0, 0, 8); } if (K > .98f) break; } bTalkCam = true; }
+	if (Who == TEXT("nun")) { Gaze.Yaw = EmYawOf(Player->GetActorLocation() - N->P); Gaze.bTurn = false; Gaze.HeadA = Gaze.EyeA = 0; } /* the picture jumps to her here: nobody sees her turn */
 	if (Who == TEXT("monk"))
 	{
 		if (!Fl("monk")) { auto A = L(TEXT("first")); A.Append(L(TEXT("side"))); F.Add("monk", 1); Say(V.Name, A, [this] { Quest(); Ask(); }); }
@@ -167,9 +188,11 @@ void AEmGameMode::Opening()
 	F.Up = [this, P, bUp](float T, FVector& C, FVector& L, float& V) { if (T < 8.6f) { const float K = FMath::Min(1.f, T / 9), E = K * K * (3 - 2 * K); C = EmAt(-60 + E * 14, 9 - E * 3.4f, 146 - E * 10); L = EmAt(-20 - E * 6, 17 - E * 5, 60 + E * 20); V = 46; } else { const float Q = FMath::Min(1.f, (T - 8.6f) / 4.4f), W = Q * Q * (3 - 2 * Q); const FVector B = P->Feet(); C = B + EmAt(-2.6f + W * .6f, .5f + W * 1.2f, 2.9f - W * .9f); L = B + FVector(0, 0, 30 + W * 100); V = 48; if (T > 9.4f && !*bUp) { *bUp = true; P->Play("rise", 0, .62f); } } C.Z = FMath::Max(C.Z, Floor(C + FVector(0, 0, 300)) + 40); };
 	F.End = [P] { P->ToFree(); P->bCamFirst = true; }; Roll(MoveTemp(F));
 }
+// once the saint has fallen the way goes on down the well: its stone is brought in behind a black picture, never on the walk there (that stood still for a third of a second)
+void AEmGameMode::Ahead() { if (Fl("stelae") && Fl("ended")) for (auto& D : Deeps) if (D && D->Key == TEXT("belfry")) D->Load(); }
 void AEmGameMode::Ending()
 {
 	bDawn = true; auto* P = Player.Get(); P->Lock = nullptr; P->Place(Ground(-40, -34), -PI / 2); P->Kneel(); const FVector B = P->Feet(); FEmFilm F; F.Dur = 19; F.From = .8f; F.Per = 5.4f; F.bOut = true; F.L = { TEXT("석상이 무너진 자리에서, 작은 불씨 하나가 숨을 쉬었다."), TEXT("수녀는 종을 세 번 울렸고, 죽은 자들은 비로소 누웠다."), TEXT("수도원은 다시 어두워지겠지만, 이제 그것은 밤일 뿐이다.") };
 	F.Up = [B](float T, FVector& C, FVector& L, float& V) { const float K = FMath::Min(1.f, T / 26), E = K * K * (3 - 2 * K); C = B + EmAt(5 + E * 24, 1.1f + E * 7, 1.4f - E * 1.2f); L = B + EmAt(-15, 2.6f + E * 5, 0); V = 44; };
-	F.End = [this] { Rec.F.Add("ended", 1); LastFire = TEXT("hub"); if (auto* Q = Fires.FindByPredicate([](const FEmFire& X) { return X.Id == TEXT("hub"); })) Light(*Q, true); SpawnAll(); Player->Restore(); Player->ToFree(); Player->Place(BesideFire(), 0); Player->CamYaw = PI; Area.Reset(); Fade = 1; bDawn = false; Quest(); Store(); Later.Add({ 7.f, [this] { Toasts.Add(TEXT("어딘가에서 종이 한 번 더 울렸다")); Sound(TEXT("bell"), nullptr, .6f); } }); UE_LOG(LogTemp, Display, TEXT("EMBER the end, and after it: %s"), *GoalText); }; Roll(MoveTemp(F));
+	F.End = [this] { Rec.F.Add("ended", 1); LastFire = TEXT("hub"); if (auto* Q = Fires.FindByPredicate([](const FEmFire& X) { return X.Id == TEXT("hub"); })) Light(*Q, true); SpawnAll(); Player->Restore(); Player->ToFree(); Player->Place(BesideFire(), 0); Player->CamYaw = PI; Area.Reset(); Fade = 1; bDawn = false; Quest(); Store(); Ahead(); Later.Add({ 7.f, [this] { Toasts.Add(TEXT("어딘가에서 종이 한 번 더 울렸다")); Sound(TEXT("bell"), nullptr, .6f); } }); UE_LOG(LogTemp, Display, TEXT("EMBER the end, and after it: %s"), *GoalText); }; Roll(MoveTemp(F));
 }

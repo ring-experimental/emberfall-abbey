@@ -52,23 +52,32 @@ def done(m, c, outs):
 STD = [('return', P.MP_BASE_COLOR), ('ON', P.MP_NORMAL), ('RG', P.MP_ROUGHNESS), ('AO', P.MP_AMBIENT_OCCLUSION)]; STDO = [('ON', F3), ('RG', F1), ('AO', F1)]
 nan = dict(two_sided=True, tangent_space_normal=False, used_with_nanite=True, used_with_instanced_static_meshes=True)
 AVG = {'wall': 'float3(.083,.070,.054)', 'blocks': 'float3(.189,.148,.098)', 'rubble': 'float3(.381,.246,.135)', 'cliff': '.22'} # mean colour of a set: divided by it a set only adds its stones to the colour of the scan
-def scan(name, st, scale, detail, avg, tint, moss, dn=.8, macro=None, nrm=None, rot=0, glass=None):
+def scan(name, st, scale, detail, avg, tint, moss, dn=.8, macro=None, nrm=None, rot=0, glass=None, calm=0, seams=0):
     if want and 'scan' not in want and name not in want: return
     m = new('M_' + name, **nan); i = {**world(m), 'Cam': ex(m, 'CameraPositionWS'), **sets(m, S=st, M='moss')}; avg = AVG[st]
     if macro: i['Mac'] = texo(m, f'T_{macro}_albedo'); i['UV'] = ex(m, 'TextureCoordinate')
     if nrm: i['Nr'] = texo(m, f'T_{nrm}_nrm')
     if glass: i['Gl'] = texo(m, 'T_glass_saint')
+    if seams: i['VC'] = ex(m, 'VertexColor'); i['VA'] = (i['VC'], 'A') # tools/seams.py: the colour read inside the pieces of the picture, and where they meet
     import math; c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); tn = f'float3({tint[0]},{tint[1]},{tint[2]})'
-    MACRO = 'float3 mb=max(Texture2DSampleBias(Mac,E.S(),UV,2.5).rgb*' + tn + ',.02); mb=lerp(mb,dot(mb,.333),.3); float ml=dot(ma,.333)/dot(mb,.333); ma=lerp(ma,mb*lerp(1,clamp(ml,.6,1.25),.45),near);' if macro else '' # the picture of the scan has a few texels to a stone: from near only its colour counts
-    code = LIB + 'float3 B=N;\n' + (f'float3 b=E.tx(Nr,UV)*2-1; B=normalize(float3(b.x*{c:.5f}-b.y*{s:.5f},b.z,-(b.x*{s:.5f}+b.y*{c:.5f}))); if(dot(B,N)<0) B=N;\n' if nrm else '') + f'''float near=smoothstep(26,7,length(WP-Cam)/100); float3 w=pow(abs(N),9); w/=w.x+w.y+w.z; float3 q=P*{scale}; float3 d=E.tri(SD,q,w), a=E.tri(SA,q,w), tn=E.triN(SN,q,w,N); float3 n=normalize(B+(tn-N)*{dn});
+    MACRO = 'float3 mb=max(' + ('VC.rgb*' if seams else 'Texture2DSampleBias(Mac,E.S(),UV,2.5).rgb*') + tn + ',.02); mb=lerp(mb,dot(mb,.333),.3); float ml=dot(ma,.333)/dot(mb,.333); ' + ('ml=lerp(ml,1,VA); ma=lerp(ma,mb,VA); ' if seams else '') + 'ma=lerp(ma,mb*lerp(1,clamp(ml,.6,1.25),.45),near);' if macro else '' # the picture of the scan has a few texels to a stone: from near only its colour counts
+    code = LIB + 'float3 B=N;\n' + (f'float3 b=E.tx(Nr,UV)*2-1; B=normalize(float3(b.x*{c:.5f}-b.y*{s:.5f},b.z,-(b.x*{s:.5f}+b.y*{c:.5f}))); if(dot(B,N)<0) B=N;\n' if nrm else '') + f'''float near=smoothstep(26,7,length(WP-Cam)/100); float3 w=pow(abs(N),9); w/=w.x+w.y+w.z; float3 q=P*{scale}; float3 d=E.tri(SD,q,w), a=E.tri(SA,q,w), tn=E.triN(SN,q,w,N); float3 n=normalize(B+(tn-N)*{dn}); {f'float lean=length(tn-N)*{dn}; n=normalize(B+(tn-N)*{dn}*min(1,{calm}/max(lean,.001))*lerp(.35,1,smoothstep(.45,.85,a.r)));' if calm else ''} // calm: no steep sides in the joints, they flash where light grazes a dark wall
 float3 mac={'E.tx(Mac,UV)*' if macro else ''}{tn}; float3 ma=max(mac,.012); {MACRO} float3 col=ma*lerp(1,d/{avg},{detail}); float r=a.g, ao=a.r; col*=lerp(1,smoothstep(0,.9,ao),.6)*(1+.22*E.gn(P*.7)+.14*E.gn(P*2.3));
 ''' + (f'''float3 gq=P*.55; float3 gd=E.tri(MD,gq,w), ga=E.tri(MA,gq,w), gn=E.triN(MN,gq,w,N); float gr=ma.g-max(ma.r,ma.b); float ns=E.gn(P*.35)*.6+E.gn(P*1.7)*.35+E.gn(P*6)*.15; float k=smoothstep(0,.09,gr+smoothstep(.35,.95,B.y)*.075+(1-ao)*.05+ns*.07-.035)*{moss};
 col=lerp(col,gd*float3(.55,.62,.42),k); n=normalize(lerp(n,gn,k*.7)); r=lerp(r,ga.g,k);
 ''' if moss else '') + '''float st=smoothstep(.1,.7,E.gn(P*float3(1.3,.12,1.3))); col*=lerp(1,.72,st*smoothstep(.6,.2,abs(B.y)));
 ''' + ('EM=0; float gw=smoothstep(.62,.8,min(mac.r,min(mac.g,mac.b)))*smoothstep(.75,.55,abs(B.y)); float h=lerp(P.x,P.z,smoothstep(.4,.6,abs(N.x))); float3 g=E.tx(Gl,float2(h/2.6,(P.y-26)/4.6)); EM=g*g*float3(1.5,1.25,1.1)*gw*6; col*=1-gw; r=lerp(r,.25,gw);\n' if glass else '') + 'ON=n.xzy; RG=clamp(r,.08,1); AO=ao; return col;'
     e = custom(m, code, i, STDO + ([('EM', F3)] if glass else [])); done(m, e, STD + ([('EM', P.MP_EMISSIVE_COLOR)] if glass else []))
-scan('riev', 'blocks', .42, .95, .1, (1, .97, .93), .75, 1, 'riev'); scan('clois', 'blocks', .5, .95, .1, (.82, .8, .8), 0, 1, 'clois', glass=1); scan('alphage', 'wall', .42, .75, .1, (.92, .88, .84), .7, .9, 'alphage', 'alphage', 90); scan('olav', 'wall', .5, .7, .1, (.92, .88, .84), .6, .8, 'olav', 'olav', 12)
-scan('bally', 'rubble', .3, .6, .4, (1, 1, 1), .6, .8, 'bally'); scan('shell', 'blocks', .42, 1, .1, (.12, .11, .1), .7, 1); scan('mend', 'blocks', .42, 1, .1, (.115, .1, .085), .7, 1); scan('roof', 'wall', .5, 1, .1, (.09, .085, .08), 1, 1); scan('core', 'cliff', .3, 1, .22, (.062, .078, .092), .8, 1.3)
+if not want or 'bay' in want: # stones built one by one (tools/bay.py): red says which stone (1: mortar), green how open it lies; the grain is a scan (tools/qstone.py), laid anew on every stone
+    m = new('M_bay', **{**nan, 'two_sided': False}); vc = ex(m, 'VertexColor'); e = custom(m, LIB + '''float id=VC.r, op=VC.g, mo=step(.985,id); float3 w=E.w3(N); float3 off=frac(id*float3(17.31,41.77,29.13))*(1-mo)*5; float3 q=P*.8+off; float3 d=E.tri(SD,q,w)/float3(.0369,.032,.0228), a=E.tri(SA,q,w), tn=E.triN(SN,q,w,N); float3 n=normalize(N+(tn-N)*.85); float r=a.g, ao=lerp(1,a.r,.7)*lerp(.45,1,op);
+float3 st=lerp(float3(.215,.165,.11),float3(.235,.198,.15),frac(id*7.7)); st=lerp(st,float3(.165,.145,.12),step(.7,frac(id*13.1))*.85); st*=lerp(.72,1.2,frac(id*23.9)); st=lerp(st,float3(.25,.225,.18),mo); float3 col=st*lerp(1,pow(max(d,.05),1.25),.95);
+float big=E.gn(P*.7), mid=E.gn(P*2.6); col*=1+.38*big+.3*mid; col=lerp(col,col*float3(1.12,.92,.7),smoothstep(-.1,.5,E.gn(P*1.3+7))*.6); col*=lerp(.5,1,op);
+float run=smoothstep(.05,.6,E.gn(P*float3(3.1,.22,3.1))+.25*mid); col*=lerp(1,float3(.5,.48,.45),run*smoothstep(.7,.2,abs(N.y))*.85); // rain
+float li=smoothstep(.3,.62,E.gn(P*9)+.35*E.gn(P*27)+.3*big); col=lerp(col,float3(.31,.30,.255)*(.75+.35*d.g),li*.4*(1-mo)); // lichen
+float k=smoothstep(.1,.55,(25.9-P.y)*.7+smoothstep(.4,.95,N.y)*.5+big*.35+mid*.3-.12); float3 gd=E.tri(MD,P*.9,w), ga=E.tri(MA,P*.9,w), gn=E.triN(MN,P*.9,w,N); col=lerp(col,gd*float3(.6,.62,.42),k*.7); n=normalize(lerp(n,gn,k*.6)); r=lerp(r,ga.g,k*.7);
+ON=n.xzy; RG=clamp(r,.2,1); AO=ao; return col;''', {**world(m), 'VC': (vc, ''), **sets(m, S='qstone', M='moss')}, STDO); done(m, e, STD)
+scan('riev', 'blocks', .42, .95, .1, (1, .97, .93), .75, 1, 'riev'); scan('clois', 'blocks', .5, .95, .1, (.82, .8, .8), 0, 1, 'clois', glass=1, calm=.45, seams=1); scan('alphage', 'wall', .42, .75, .1, (.92, .88, .84), .7, .9, 'alphage', 'alphage', 90); scan('olav', 'wall', .5, .7, .1, (.92, .88, .84), .6, .8, 'olav', 'olav', 12)
+scan('bally', 'rubble', .3, .6, .4, (1, 1, 1), .6, .8, 'bally'); scan('shell', 'blocks', .42, 1, .1, (.12, .11, .1), .7, 1, calm=.45); scan('mend', 'blocks', .42, 1, .1, (.115, .1, .085), .7, 1, calm=.45); scan('roof', 'wall', .5, 1, .1, (.09, .085, .08), 1, 1); scan('core', 'cliff', .3, 1, .22, (.062, .078, .092), .8, 1.3)
 if not want or 'rock' in want:
     m = new('M_mendrock', **nan); i = {**world(m), **sets(m, C='cliff', M='moss')}
     done(m, custom(m, LIB + '''float3 w=E.w3(N),q=P*.22,q2=P*.5; float3 d=E.tri(CD,q,w),a=E.tri(CA,q,w),g=E.tri(MD,q2,w); float k=smoothstep(.5,.9,N.y+E.noise(P*.45)*.35)*.75, wet=smoothstep(2.6,.3,P.y); float l=dot(d,.33), lg=dot(g,.33);
@@ -186,3 +195,11 @@ if not want or 'prop' in want: # things that stand around: the imported pictures
         nme = 'MG_' + n; EL.does_asset_exist(f'{D}/{nme}') and EL.delete_asset(f'{D}/{nme}'); y = AT.create_asset(nme, D, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); ML.set_material_instance_parent(y, unreal.load_asset('/Game/RuinedCrypt/Foliage/' + src)); [ML.set_material_instance_scalar_parameter_value(y, a, b) for a, b in v.items()]
     EL.save_directory(D, only_if_is_dirty=True)
 unreal.log('EM materials done')
+if not want or 'nun' in want: # she has bones (nun.py): the same pictures on the same material, made for a skin
+    for n in ('M_propskin', 'MC_nun_0', 'MC_nun_1'):
+        if EL.does_asset_exist(f'{D}/{n}'): EL.delete_asset(f'{D}/{n}')
+    m = EL.duplicate_asset(f'{D}/M_prop', f'{D}/M_propskin'); m.set_editor_property('used_with_skeletal_mesh', True); m.set_editor_property('used_with_nanite', False); ML.recompile_material(m); EL.save_loaded_asset(m)
+    sk = unreal.load_asset('/Game/Emberfall/Chars/nun/nun/SkeletalMeshes/nun'); L = list(sk.materials)
+    for k, s in enumerate(L):
+        y = EL.duplicate_asset(f'{D}/MP_nun_{s.material_slot_name}', f'{D}/MC_nun_{k}'); ML.set_material_instance_parent(y, m); ML.update_material_instance(y); EL.save_loaded_asset(y); s.material_interface = y; L[k] = s; unreal.log(f'EMBER nun {k} {s.material_slot_name} {ML.get_material_instance_texture_parameter_value(y, "Color").get_name()}')
+    sk.set_editor_property('materials', L); EL.save_loaded_asset(sk)

@@ -14,7 +14,7 @@ if 'meshes' in what:
             AT.import_asset_tasks([task(q if os.path.exists(q) else R + d + '/' + f, dst)]); L = [EL.load_asset(p) for p in EL.list_assets(dst)]; M = [a for a in L if isinstance(a, unreal.StaticMesh)]
             for m in M:
                 b = m.get_bounding_box()
-                if d != 'weapons': s = m.get_editor_property('nanite_settings'); s.enabled = True; m.set_editor_property('nanite_settings', s)
+                if d != 'weapons': s = m.get_editor_property('nanite_settings'); s.enabled = True; s.keep_percent_triangles = .4 if n == 'bay' else 1.; m.set_editor_property('nanite_settings', s) # the new masonry is cut finer than it needs on flat faces
                 unreal.log(f'EMBER {d}/{n} {m.get_name()} min {[round(v) for v in b.min.to_tuple()]} max {[round(v) for v in b.max.to_tuple()]} mats {len(m.static_materials)}')
             EL.save_directory(dst, only_if_is_dirty=True)
 if 'tex' in what:
