@@ -1,4 +1,5 @@
 #include "EmberMoth.h"
+#include "EmberWake.h"
 #include "EmberDeep.h"
 #include "EmberFx.h"
 #include "EmberGameMode.h"
@@ -298,6 +299,7 @@ void AEmMoth::Intro(float Du, bool bSeen) { Set(EEm::Intro); Aware = 1; bSeenInt
 void AEmMoth::Die(const FEmBlow& B)
 {
 	if (Log()) UE_LOG(LogTemp, Display, TEXT("EMBER moth: tally %s: %s"), *G()->Opt.Diff.ToString(), *Told_(Sum, Sips, Lits)); Hp = 0; Want = nullptr; Set(EEm::Dead); BareT = 99; Play("death", .12f, .72f); V = B.Dir.GetSafeNormal2D() * 160; G()->Sound(TEXT("bell"), this, 1.1f, .45f); G()->Sound(TEXT("holy"), this, .8f, .7f); Shards(Chest(), FVector::UpVector, 12); G()->Gleam(Chest(), 26, 1500, 2.6f);
+	if (auto* W = AEmWake::On(GetWorld())) for (int32 I = 0; I < 7; I++) Later.Add({ .25f + I * .23f, [this, I] { if (auto* W = AEmWake::On(GetWorld())) for (int32 Sd = -1; Sd <= 1; Sd += 2) { const FVector R = EmDir(Yaw + PI / 2) * Sd, C = Chest(); W->Shatter(C + R * (380 - I * 48) + FVector(0, 0, 120 - I * 16), C - FVector(0, 0, 60), 26, 430, 1.8f); } G()->Sound(TEXT("hit_stone"), this, .6f, 1.7f + .1f * I); G()->Gleam(Chest() + FVector(0, 0, 90), 30, 1400, .45f, I % 3 == 0 ? FLinearColor(1, .35f, .2f) : I % 3 == 1 ? FLinearColor(.35f, 1, .5f) : FLinearColor(.4f, .6f, 1)); } }); // the glass of her wings goes from the tips inwards, pane by pane
 	{ TArray<FVector> L; for (auto& Q : Lings) L.Add(Q.P); Lings.Reset(); Ism->SetVisibility(false); if (GSwarm.IsValid()) GSwarm->Destroy(); GSwarm = GetWorld()->SpawnActor<AEmSwarm>(); GSwarm->Rise(this, L); } for (int32 I = 0; I < 9; I++) Later.Add({ .9f + I * .55f, [this, I] { G()->SoundAt(TEXT("whoosh_light"), Chest() + FVector(0, 0, I * 70), .3f - .02f * I, 1.5f + .09f * I); } });
 	 if (GBowls.IsValid()) for (int32 I = 0, Nth = 0; I < 6; I++) { GBowls->B[I].Ash = 0; if (!GBowls->B[I].bWhole) continue; const int32 Q = I; Later.Add({ 5.4f + Nth++ * .36f * 6 / Few_(), [Q] { if (GBowls.IsValid()) GBowls->Light(Q); } }); } G()->Killed(this); // the light she has eaten goes back to where it came from
 }
