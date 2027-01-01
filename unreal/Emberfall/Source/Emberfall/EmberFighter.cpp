@@ -58,7 +58,7 @@ void AEmFighter::Dye(const FLinearColor& C) { for (auto& M : Mids) if (M && M !=
 void AEmFighter::Glow(const FLinearColor& C, float V) { GlowC = C; GlowK = V; }
 void AEmFighter::Locomote(float Dt, const FVector& V, bool bRoot)
 {
-	if (Dt <= 0) return; FVector D = V + Push; if (bRoot) D += Rm / Dt; Push *= FMath::Exp(-7 * Dt); auto* M = GetCharacterMovement(); D = D.GetClampedToMaxSize2D(24); M->Velocity.X = D.X * 100; M->Velocity.Y = D.Y * 100;
+	if (Dt <= 0) return; FVector D = V + Push + Drift; if (bRoot) D += Rm / Dt; Push *= FMath::Exp(-7 * Dt); auto* M = GetCharacterMovement(); D = D.GetClampedToMaxSize2D(24); M->Velocity.X = D.X * 100; M->Velocity.Y = D.Y * 100;
 }
 void AEmFighter::Turn(float A, float InRate, float Dt) { const float D = EmWrap(A - Yaw), M = InRate * Dt; Yaw = EmWrap(Yaw + FMath::Clamp(D, -M, M)); }
 void AEmFighter::Equip(bool bRight, const FString& Model, float Scale)

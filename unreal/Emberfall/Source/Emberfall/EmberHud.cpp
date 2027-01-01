@@ -2,6 +2,7 @@
 #include "EmberPad.h"
 #include "EmberGameMode.h"
 #include "EmberDeep.h"
+#include "EmberWalk.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
 #include "Engine/GameViewportClient.h"
@@ -146,7 +147,7 @@ public:
 		const FLinearColor Bone(.80f, .72f, .60f), Dim(.45f, .40f, .33f), Ember(1, .36f, .08f); const float Cx = Sz.X / 2; auto Fd = [](float T, float In, float Hold, float Outt) { return T < In ? T / In : T < In + Hold ? 1.f : FMath::Max(0.f, 1 - (T - In - Hold) / Outt); };
 		// ---- the pilgrim's own state
 		const float X0 = 3.4f * U, Y0 = 3.4f * U; auto Bar = [&](float Y, float W, float H, float K, const FLinearColor& C) { Box(X0 - U * .15f, Y - U * .15f, W + U * .3f, H + U * .3f, FLinearColor(.25f, .19f, .11f, .75f)); Box(X0, Y, W, H, FLinearColor(.01f, .008f, .007f, .85f)); Box(X0, Y, W * FMath::Clamp(K, 0.f, 1.f), H, C); };
-		Bar(Y0, 38 * U, 1.35f * U, P->Hp / P->MaxHp, FLinearColor(.38f, .022f, .016f)); Bar(Y0 + 2.2f * U, 21 * U, .8f * U, P->Fp / P->MaxFp(), FLinearColor(.05f, .13f, .36f)); Bar(Y0 + 3.8f * U, 32 * U, .8f * U, P->Stam / P->MaxSt(), FLinearColor(.12f, .22f, .06f));
+		Bar(Y0, 38 * U, 1.35f * U, P->Hp / P->MaxHp, FLinearColor(.38f, .022f, .016f)); Bar(Y0 + 2.2f * U, 21 * U, .8f * U, P->Fp / P->MaxFp(), FLinearColor(.05f, .13f, .36f)); Bar(Y0 + 3.8f * U, 32 * U, .8f * U, P->Stam / P->MaxSt(), FLinearColor(.12f, .22f, .06f)); if (const auto* Wk = AEmWalk::On()) { const float Y = Y0 + 6.6f * U; Text(TEXT("등불"), X0, Y - .35f * U, 1.6f, Bone); for (int32 I = 0; I < AEmWalk::Full; I++) { const bool bOn = I < Wk->Fuel, bJust = I == Wk->Fuel && Wk->LostT < .6f; const float R = 1.5f * U; Round(X0 + (5.2f + I * 2.1f) * U, Y, R, R, FVector4(R / 2, R / 2, R / 2, R / 2), bJust ? FLinearColor(1, .8f, .5f, 1 - Wk->LostT / .6f) : bOn ? FLinearColor(1, .42f, .08f) : FLinearColor(.02f, .015f, .012f, .7f), FLinearColor(.35f, .24f, .12f), U * .14f, 3); } }
 		const float Yb = Sz.Y - 9.5f * U; auto Slot = [&](float X, const FString& Ky, const FString& N, int32 C, const FLinearColor& Co) { Box(X, Yb, 11 * U, 6 * U, FLinearColor(.012f, .009f, .008f, .6f)); Box(X, Yb, .35f * U, 6 * U, Co); Text(N, X + 1.2f * U, Yb + .7f * U, 1.7f, C ? Bone : Dim); Text(Ky, X + 1.2f * U, Yb + 3.2f * U, 1.5f, Dim); Text(FString::FromInt(C), X + 10 * U, Yb + 2.6f * U, 2.4f, C ? Bone : Dim, 1); };
 		if (!bGlass) { Slot(X0, P->PadOr(TEXT("R"), TEXT("X")), TEXT("재의 성배"), P->Flasks, Ember); Slot(X0 + 12 * U, P->PadOr(TEXT("T"), TEXT("Y")), TEXT("푸른 성배"), P->FpFlasks, FLinearColor(.12f, .4f, 1)); Text(FEmData::Get().Weapons[P->Weapon].Name, X0, Yb - 2.8f * U, 1.7f, Bone); Text(FText::AsNumber(P->Souls).ToString(), Sz.X - 3.4f * U, Sz.Y - 6 * U, 2.9f, Bone, 1); Text(TEXT("재"), Sz.X - 3.4f * U, Sz.Y - 8.2f * U, 1.4f, Dim, 1); }
 			else { Text(FText::AsNumber(P->Souls).ToString(), Sz.X - 27 * U, 13.4f * U, 2.5f, Bone, 1); Text(TEXT("재"), Sz.X - 27 * U, 11 * U, 1.4f, Dim, 1); Glass(Gm, Sz, U, [&](const FString& S, float X, float Y, float Size, const FLinearColor& C) { Text(S, X, Y, Size, C, .5f); }, Round, [&](const TArray<FVector2D>& Pt, const FLinearColor& C, float Th) { FSlateDrawElement::MakeLines(Out, L + 3, Geo.ToPaintGeometry(), Pt, ESlateDrawEffect::None, C, true, Th); }); }

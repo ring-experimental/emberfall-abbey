@@ -3,6 +3,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "UObject/UObjectIterator.h"
 #include "EmberDeep.h"
+#include "EmberWalk.h"
 #include "EmberPad.h"
 #include "EmberFx.h"
 #include "Camera/CameraTypes.h"
@@ -150,7 +151,7 @@ void AEmGameMode::SetPage(TFunctionRef<FEmItem&(const TCHAR*, TFunction<void()>)
 	}
 	case 2: Num(TEXT("전체 소리"), &Opt.Master, 0, 1, .1f); Num(TEXT("음악"), &Opt.Music, 0, 1, .1f); Num(TEXT("효과음"), &Opt.Sfx, 0, 1, .1f); if (!EmPhone()) Yes(TEXT("다른 창을 볼 때 소리 끄기"), &Opt.bQuiet, true); break;
 	case 3: if (EmPhone()) { Num(TEXT("터치 시점 감도"), &Opt.Touch, .3f, 2.5f, .1f); Num(TEXT("터치 단추 크기"), &Opt.TouchSize, .8f, 1.2f, .05f); Num(TEXT("터치 단추 진하기"), &Opt.TouchSee, .2f, 1, .1f); } else Num(TEXT("마우스 감도"), &Opt.Mouse, .2f, 2.5f, .1f); Num(TEXT("게임패드 감도"), &Opt.Pad, .3f, 2.5f, .1f); Yes(TEXT("위아래 뒤집기"), &Opt.bInvY); Yes(EmPhone() ? TEXT("진동") : TEXT("게임패드 진동"), &Opt.bRumble); Pick(TEXT("패드 버튼 그림"), { TEXT("자동"), TEXT("Xbox"), TEXT("PlayStation") }, [this] { return Opt.Icons + 1; }, [this](int32 K) { Opt.Icons = K - 1; EmPadPictures(Opt.Icons); }, true); break;
-	default: { static const FName Order[] = { "easy", "normal", "skilled", "hard", "master" }; TArray<FString> L; for (FName N : Order) L.Add(FEmData::Get().Diffs[N].Name); Pick(TEXT("난이도"), L, [this] { int32 I = 0; while (I < 4 && Order[I] != Opt.Diff) I++; return I; }, [this](int32 K) { Opt.Diff = Order[K]; if (Items.IsValidIndex(Sel)) Items[Sel].Sub = FEmData::Get().Diffs[Opt.Diff].Desc; }).Sub = FEmData::Get().Diffs[Opt.Diff].Desc; Yes(TEXT("조작 도움말"), &Opt.bHint); Yes(TEXT("피해 숫자"), &Opt.bNum); Num(TEXT("화면 흔들림"), &Opt.Shake, 0, 1, .1f); }
+	default: { static const FName Order[] = { "easy", "normal", "skilled", "hard", "master" }; TArray<FString> L; for (FName N : Order) L.Add(FEmData::Get().Diffs[N].Name); Pick(TEXT("난이도"), L, [this] { int32 I = 0; while (I < 4 && Order[I] != Opt.Diff) I++; return I; }, [this](int32 K) { Opt.Diff = Order[K]; if (Items.IsValidIndex(Sel)) Items[Sel].Sub = FEmData::Get().Diffs[Opt.Diff].Desc; }).Sub = FEmData::Get().Diffs[Opt.Diff].Desc; Yes(TEXT("조작 도움말"), &Opt.bHint); Yes(TEXT("피해 숫자"), &Opt.bNum); Num(TEXT("화면 흔들림"), &Opt.Shake, 0, 1, .1f); if (AEmWalk::Asked()) Yes(TEXT("화면 기울기"), &Opt.bTilt); }
 	}
 }
 void AEmGameMode::Pause() { if (Scr != EScr::Play || !Player->Alive() || DeadT >= 0 || CineT >= 0) return; Sound(TEXT("ui_open"), nullptr, .4f); UGameplayStatics::SetGlobalTimeDilation(this, 1); UGameplayStatics::SetGamePaused(this, true); Opened = .12f; Show(EScr::Pause, EPage::Main); if (auto* C = Pc(this)) { FInputModeGameAndUI M; M.SetHideCursorDuringCapture(false); C->SetInputMode(M); } }
