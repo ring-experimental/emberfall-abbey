@@ -42,7 +42,7 @@ line('deep', 2, '오드란의 이름도 성가에 적겠습니다. 순례자여,
 line('home', 3, '당신의 이름은 그 옆에 적을게요. 이제 정말로 쉬셔도 됩니다, 순례자여.', '당신의 이름은 그 옆에 적을게요. 오늘 밤은 불 곁에서 쉬어 가세요, 순례자여.')
 line('dawn', 0, '창밖으로 보았습니다. 층층이 불을 켠 배가, 해 뜨는 쪽으로 천천히 지나가더군요.', '창밖으로 보았습니다. 층층이 불을 켠 배가, 안개를 벗어나 먼바다로 천천히 나아가더군요.')
 line('dawn', 2, '당신도 그 배를 타고 온 사람이지요. 이제는 정말, 도착하신 거예요.', '당신도 그 배를 타고 온 사람이지요. 먼 길을 돌아, 이제야 닿으셨네요.')
-# the walking abbey: written, but nothing in the game leads there yet (docs/WALKING_ABBEY.md). seventh: she sends him | wait7: while he is away | walk: he is back | after7: from then on
+# the walking abbey (docs/WALKING_ABBEY.md). after6 and seventh, in one talk after the one about the liner: she sends him | wait7: while he is away | walk: he is back | after7: from then on
 N_['seventh'] = ['…오늘은 해가 늦게 떴습니다. 산의 불을 돌려준 뒤로, 바다가 조금씩 얼고 있어요.',
   '옛 성가에 이런 구절이 있습니다. ‘우리는 멈춘 자들이라.’ 저는 늘 겸손의 말인 줄 알았어요.',
   '다른 수도원은 모두 짐승의 등에서 해를 따라 걸었답니다. 성 아우렐만이 훔친 불을 믿고, 땅에 머물렀던 거예요.',
@@ -53,6 +53,7 @@ N_['walk'] = ['…등불이 비었네요. 그런데도 창밖이 이렇게 밝�
   '얼음 갈라지는 소리가 여기까지 들렸어요. 하나가 일어서니, 모두 일어서더군요.',
   '성가의 마지막 줄을 적겠습니다. ‘우리는 멈춘 자들이었네.’ 순례자여… 이제 정말로, 아침이에요.']
 N_['after7'] = ['가끔 바닥이 조금 흔들립니다. 누군가 먼 데서 걷고 있는 거겠지요. 저는 그 소리가 좋아요.']
+g['TIPS'] += ['등불은 다섯 칸입니다. 나누어 주면 줄지만, <b>촛대와 불이 켜진 사람</b>에게서 다시 받을 수 있습니다.', '불이 꺼진 신도는 적이 아닙니다. <b>불을 나누어 주면</b> 싸움이 끝나고, 그 사람이 길을 밝힙니다.', '수도원은 걸음마다 기웁니다. <b>내리막으로 뛰면</b> 더 멀리 닿습니다.', '등불이 밝을수록 길이 보이지만, 나방도 그 빛을 봅니다.'] # 14-17: shown on the way to the walking abbey
 g['QUESTS']['main7'] = dict(name='멈춘 자들', steps=['언 바다의 발자국을 따라간다', '큰 초 셋에 불을 붙인다', '종의 방에서 빛을 먹는 것을 만난다', '갈라진 바닥 아래, 식은 심장에 불씨를 준다', '수녀 아델에게 돌아가 알린다'])
 # how hard it is. 'normal' is the beginner's step: its numbers are those of the browser game and must stay. Each step above keeps what the one below has and adds a habit:
 # drink: goes for whoever drinks | guard: heavy blows against a shield that stays up | combo: a second blow out of the first | delay: holds the blow back, never the same rhythm | early, boss: bosses rage sooner and rest less | catch: waits for a roll that comes before the flash

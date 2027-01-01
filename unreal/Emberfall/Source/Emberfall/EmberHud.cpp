@@ -112,6 +112,46 @@ public:
 			{ float Y = 87 * U, X = 40 * U; auto Say = [&](const TCHAR* T) { Text(T, X, Y - 1.1f * U, 1.6f, Dim); X += Wide(T, 1.6f) + 5 * U; }; Y = 95.5f * U + 1.1f * U; Fill({ FVector2D(X, Y + .7f * U), FVector2D(X + .7f * U, Y - .9f * U), FVector2D(X + 1.4f * U, Y + .7f * U) }, FLinearColor(.95f, .90f, .78f), 3); X += 2.4f * U; Say(TEXT("나")); Dot(FVector2D(X, Y), .75f * U, FLinearColor(1, .36f, .05f), FLinearColor(.12f, .03f, .01f), .2f * U); X += 1.6f * U; Say(TEXT("밝힌 성소")); Dot(FVector2D(X, Y), .75f * U, FLinearColor(.25f, .18f, .11f), FLinearColor(.5f, .4f, .3f), .2f * U); X += 1.6f * U; Say(TEXT("꺼진 성소")); if (Gm->DropN) { Dot(FVector2D(X, Y), .75f * U, FLinearColor(.02f, .35f, .30f), FLinearColor(.75f, .95f, .85f), .18f * U); X += 1.6f * U; Say(TEXT("잃은 재")); } if (Gm->bGoal && Gm->MapK == 0) { Dot(FVector2D(X, Y), .8f * U, FLinearColor(0, 0, 0, 0), FLinearColor(.75f, .06f, .02f), .28f * U); X += 1.6f * U; Say(TEXT("갈 곳")); } }
 			Text(P->bPad ? EmPadText(TEXT("[LT] [RT] 크기     [오른쪽 막대] 옮기기     [B] 돌아가기")) : FString(bGlass ? TEXT("두 손가락으로 크기     끌어서 옮기기") : TEXT("휠 크기     끌어서 옮기기     [Esc] 돌아가기")), Sz.X - 6 * U, 95.5f * U, 1.7f, Dim, 1); return L + 6;
 		}
+		if ((Gm->Page == EPage::Gear || Gm->Page == EPage::Warp) && (Gm->Scr == EScr::Panel || Gm->Scr == EScr::Pause)) // the bag in squares, the places on cards
+		{
+			const FLinearColor Bone(.86f, .78f, .66f), Dim(.62f, .55f, .45f), Ember(1, .42f, .12f), Hot(1, .78f, .46f), Edge(.34f, .26f, .18f, .9f), None(0, 0, 0, 0); const bool bGear = Gm->Page == EPage::Gear, bCards = !bGear && Gm->WarpAt < 0; const float X0 = Sz.X / 2 - (bGear ? 76 : 75) * U, Wd = (bGear ? 152 : 150) * U, Hair = FMath::Max(1.f, U * .14f); const FVector4 Sharp(.5f * U, .5f * U, .5f * U, .5f * U); Box(0, 0, Sz.X, Sz.Y, FLinearColor(.008f, .006f, .005f, .86f)); L += 2;
+			auto Img = [&](FName N, float X, float Y, float W, float H, float See, int32 Up) { auto* T = Gm->Pics.Find(N); if (!T || !*T) return; FSlateBrush B; B.SetResourceObject(T->Get()); B.ImageSize = FVector2D(W, H); B.DrawAs = ESlateBrushDrawType::Image; FSlateDrawElement::MakeBox(Out, L + Up, Geo.ToPaintGeometry(FVector2D(W, H), FSlateLayoutTransform(FVector2D(X, Y))), &B, ESlateDrawEffect::None, FLinearColor(See, See, See, 1)); };
+			auto Fit = [&](FString S, float Size, float Max) { if (Wide(S, Size) > Max) { while (S.Len() > 2 && Wide(S + TEXT("…"), Size) > Max) S.LeftChopInline(1); S += TEXT("…"); } return S; };
+			auto Sheet = [&](const FBox2D& R, bool bOn, int32 Up = 1) { Round(R.Min.X, R.Min.Y, R.GetSize().X, R.GetSize().Y, Sharp, bOn ? FLinearColor(.17f, .068f, .022f, .95f) : FLinearColor(.030f, .023f, .018f, .92f), bOn ? Ember : Edge, bOn ? FMath::Max(2.f, .28f * U) : Hair, Up); };
+			Text(Gm->Head, X0, 7 * U, 4.6f, Bone); Text(Gm->HeadSub, X0, 15 * U, 1.9f, Dim); Box(X0, 20 * U, Wd, Hair, FLinearColor(.6f, .32f, .12f, .8f));
+			if (bGear)
+			{
+				if (!bGlass) { const FString A = P->bPad ? EmPadText(TEXT("LB")) : FString(TEXT("Q")), B = P->bPad ? EmPadText(TEXT("RB")) : FString(TEXT("Tab")); Text(A + TEXT("  부위  ") + B, X0, 23 * U, 1.7f, Dim); } Text(Gm->Info[0], X0 + 35 * U, 22.8f * U, 2, Hot);
+				for (int32 I = 0; I < 20; I++) { const float Gx = X0 + (35 + I % 5 * 13) * U, Gy = (28 + I / 5 * 13) * U; Round(Gx, Gy, 12 * U, 12 * U, Sharp, FLinearColor(.016f, .012f, .010f, .8f), Edge.CopyWithNewOpacity(.35f), Hair, 0); }
+				for (int32 I = 0; I < Gm->Items.Num(); I++)
+				{
+					const auto& It = Gm->Items[I]; const FBox2D R = Gm->Row(I, Sz); const bool bOn = I == Gm->Sel; if (I == Gm->Items.Num() - 1) { Sheet(R, bOn); Text(It.N, R.GetCenter().X, R.Min.Y + 1.4f * U, 2.2f, bOn ? Hot : Bone, .5f); continue; } Sheet(R, bOn);
+					if (I < 4) { if (It.bOn && !bOn) Box(R.Min.X, R.Min.Y, .5f * U, 12 * U, Ember); if (!It.Pic.IsNone()) Img(It.Pic, R.Min.X + 1 * U, R.Min.Y + 1 * U, 10 * U, 10 * U, 1, 2); Text(It.Kind, R.Min.X + 12 * U, R.Min.Y + 1.8f * U, 1.6f, It.bOn ? Ember : Dim); const auto W2 = Wrap(It.N, 1.95f, 18 * U); for (int32 K = 0; K < FMath::Min(2, W2.Num()); K++) Text(Fit(W2[K], 1.95f, 18 * U), R.Min.X + 12 * U, R.Min.Y + (4.8f + K * 2.9f) * U, 1.95f, bOn ? Hot : It.Pic.IsNone() ? Dim : Bone); continue; }
+					Img(It.Pic, R.Min.X + .7f * U, R.Min.Y + .7f * U, 10.6f * U, 10.6f * U, It.bOff ? .35f : 1, 2); if (!It.V.IsEmpty()) Text(It.V, R.Max.X - .8f * U, R.Max.Y - 3 * U, 1.7f, Bone, 1); if (It.bOn) { Round(R.Min.X + .8f * U, R.Min.Y + .8f * U, 2 * U, 2 * U, FVector4(U, U, U, U), Ember, FLinearColor(.02f, .01f, .01f), FMath::Max(1.f, .2f * U), 3); }
+				}
+				const float Dx = X0 + 104 * U, Dw = 48 * U; Round(Dx - 2 * U, 22 * U, Dw + 2 * U, 68 * U, Sharp, FLinearColor(.022f, .017f, .014f, .9f), Edge, Hair, 1);
+				if (Gm->Sel < Gm->Items.Num() - 1)
+				{
+					const auto& It = Gm->Items[Gm->Sel]; Img(It.Pic, Dx, 24 * U, 15 * U, 15 * U, 1, 2); const float Tx = Dx + (It.Pic.IsNone() ? 0 : 16.5f * U); float Y = 25 * U; for (auto& S : Wrap(It.N, 2.6f, Dw - 18 * U)) { Text(S, Tx, Y, 2.6f, Hot); Y += 3.7f * U; } Text(It.Kind + (It.bOn && Gm->Sel > 3 ? TEXT(" · 장비 중") : TEXT("")), Tx, Y + .4f * U, 1.7f, It.bOn ? Ember : Dim); Y = 41 * U;
+					for (auto& S : It.Rows) { TArray<FString> V; S.ParseIntoArray(V, TEXT("|"), false); if (V.Num() < 3) continue; Text(V[0], Dx, Y, 1.8f, Dim); const int32 G0 = FCString::Atoi(*V[2]); Text(V[1], Dx + Dw - 2 * U, Y, 1.8f, G0 > 0 ? FLinearColor(.30f, .72f, .26f) : G0 < 0 ? FLinearColor(.90f, .20f, .12f) : Bone, 1); Y += 3 * U; }
+					if (It.Rows.Num()) Y += 1 * U; for (auto& S : Wrap(It.Sub, 1.75f, Dw - 2 * U)) { if (Y > 66 * U) break; Text(S, Dx, Y, 1.75f, Bone); Y += 2.8f * U; }
+				}
+				Box(Dx, 70.5f * U, Dw - 2 * U, Hair, FLinearColor(.6f, .32f, .12f, .6f)); for (int32 I = 1; I < Gm->Info.Num(); I++) { FString A, B; if (!Gm->Info[I].Split(TEXT("|"), &A, &B)) continue; const float Ix = Dx + (I - 1) % 2 * 24 * U, Iy = (72 + (I - 1) / 2 * 3.3f) * U; Text(A, Ix, Iy, 1.65f, Dim); Text(B, Ix + 22 * U, Iy, 1.65f, Bone, 1); }
+			}
+			else if (bCards) for (int32 I = 0; I < Gm->Items.Num(); I++)
+			{
+				const auto& It = Gm->Items[I]; const FBox2D R = Gm->Row(I, Sz); const bool bOn = I == Gm->Sel; Sheet(R, bOn, 0); if (I == Gm->Items.Num() - 1) { Text(It.N, R.GetCenter().X, R.Min.Y + 1.4f * U, 2.2f, bOn ? Hot : Bone, .5f); continue; }
+				const float W = R.GetSize().X, H = R.GetSize().Y, E = .45f * U; Img(It.Pic, R.Min.X + E, R.Min.Y + E, W - 2 * E, H - 2 * E, It.bOff ? .10f : bOn ? 1 : .62f, 1); { TArray<FSlateGradientStop> St; St.Add(FSlateGradientStop(FVector2D(0, 0), FLinearColor(0, 0, 0, 0))); St.Add(FSlateGradientStop(FVector2D(0, 11 * U), FLinearColor(.006f, .004f, .004f, .92f))); FSlateDrawElement::MakeGradient(Out, L + 2, Geo.ToPaintGeometry(FVector2D(W - 2 * E, 11 * U), FSlateLayoutTransform(FVector2D(R.Min.X + E, R.Max.Y - E - 11 * U))), St, Orient_Horizontal); }
+				if (It.bOff) { const FVector2D C(R.GetCenter().X, R.Min.Y + 9.5f * U); const FLinearColor Lk(.50f, .44f, .36f); Round(C.X - 1.5f * U, C.Y - 2.6f * U, 3 * U, 4.4f * U, FVector4(1.5f * U, 1.5f * U, 0, 0), None, Lk, FMath::Max(1.5f, .5f * U), 2); Round(C.X - 2.4f * U, C.Y, 4.8f * U, 3.8f * U, Sharp, Lk, None, 0, 3); }
+				Text(It.N, R.Min.X + 2 * U, R.Max.Y - 8 * U, 2.8f, It.bOff ? Dim.CopyWithNewOpacity(.75f) : bOn ? Hot : Bone); Text(It.Sub, R.Min.X + 2 * U, R.Max.Y - 3.8f * U, 1.7f, It.bOff ? Dim.CopyWithNewOpacity(.75f) : Dim); if (It.bOn) Text(TEXT("지금 이곳"), R.Max.X - 2 * U, R.Max.Y - 3.8f * U, 1.7f, Ember, 1);
+			}
+			else
+			{
+				Round(X0, 24 * U, 72 * U, 40.5f * U, Sharp, FLinearColor(.03f, .023f, .018f), Edge, Hair, 1); if (Gm->Plans.IsValidIndex(Gm->WarpAt)) Img(FName(TEXT("stage_") + Gm->Plans[Gm->WarpAt].Key.ToString().ToLower()), X0 + .4f * U, 24.4f * U, 71.2f * U, 39.7f * U, 1, 2);
+				for (int32 I = 0; I < Gm->Items.Num(); I++) { const auto& It = Gm->Items[I]; const FBox2D R = Gm->Row(I, Sz); const bool bOn = I == Gm->Sel; Sheet(R, bOn); Text(It.N, R.Min.X + 2.5f * U, R.Min.Y + 1.6f * U, 2.3f, It.bOff ? Dim : bOn ? Hot : Bone); if (!It.Sub.IsEmpty()) Text(It.Sub, R.Max.X - 2 * U, R.Min.Y + 1.9f * U, 1.7f, Ember, 1); }
+			}
+			Text(bGlass ? FString(bGear ? TEXT("눌러서 살피고, 한 번 더 눌러 바꾸기") : TEXT("")) : bGear ? P->PadOr(TEXT("[Enter] 바꾸기     [Esc] 돌아가기"), TEXT("[A] 바꾸기     [B] 돌아가기")) : P->PadOr(TEXT("[Enter] 고르기     [Esc] 돌아가기"), TEXT("[A] 고르기     [B] 돌아가기")), X0 + Wd, 95 * U, 1.7f, Dim, 1); if (Gm->ToastT < 3.4f) Text(Gm->ToastS, Sz.X / 2, 91.3f * U, 2, Bone, .5f); if (Gm->Fade > 0) FSlateDrawElement::MakeBox(Out, L + 5, Geo.ToPaintGeometry(), Wh, ESlateDrawEffect::None, FLinearColor(0, 0, 0, Gm->Fade)); return L + 6;
+		}
 		if (Gm->Page >= EPage::Shrine && (Gm->Scr == EScr::Panel || Gm->Scr == EScr::Pause)) // lists beside the fire, at the anvil, in the bag
 		{
 			const FLinearColor Bone(.86f, .78f, .66f), Dim(.62f, .55f, .45f), Ember(1, .42f, .12f); const bool bMid = Gm->Scr == EScr::Pause; const float X0 = bMid ? Sz.X / 2 - 44 * U : Sz.X - 74 * U, Wd = (bMid ? 88 : 68) * U; if (bMid) Box(0, 0, Sz.X, Sz.Y, FLinearColor(.008f, .006f, .005f, .82f)); else { Slant(Sz.X - 96 * U, 0, 30 * U, Sz.Y, 0, .88f); Slant(Sz.X - 66 * U, 0, 66 * U, Sz.Y, .88f, .88f); }
@@ -203,6 +243,7 @@ private:
 			case EEmTouch::Flame: Go({ V2(0, -1.2), V2(.75, .1), V2(.5, .85), V2(0, 1.05), V2(-.5, .85), V2(-.75, .1), V2(-.3, -.25), V2(0, -1.2) }); N = TEXT("성화"); break;
 			case EEmTouch::Nova: for (int32 I = 0; I < 8; I++) { const float A = I * PI / 4; const V2 D(FMath::Cos(A), FMath::Sin(A)); Go({ D * .4, D * (I % 2 ? .85 : 1.15) }); } N = TEXT("성광"); break;
 			case EEmTouch::Bless: Go({ V2(0, -1.1), V2(0, 1) }); Go({ V2(-.45, .45), V2(.45, .45) }); Go({ V2(-.9, -.7), V2(-.45, -.45) }); Go({ V2(.9, -.7), V2(.45, -.45) }); Go({ V2(-.9, .05), V2(-.45, -.05) }); Go({ V2(.9, .05), V2(.45, -.05) }); N = TEXT("축성"); break;
+			case EEmTouch::Burst: Arc(O, Q * .38f, 0, 2 * PI, Ink, Ln); for (int32 I = 0; I < 6; I++) { const float A = I * PI / 3; const V2 D(FMath::Cos(A), FMath::Sin(A)); Go({ D * .62, D * 1.1 }); } N = TEXT("등불"); break;
 			case EEmTouch::Pause: Go({ V2(-.4, -.8), V2(-.4, .8) }); Go({ V2(.4, -.8), V2(.4, .8) }); break;
 			case EEmTouch::Map: Go({ V2(-1, -.6), V2(-.33, -.85), V2(.33, -.6), V2(1, -.85), V2(1, .6), V2(.33, .85), V2(-.33, .6), V2(-1, .85), V2(-1, -.6) }); Go({ V2(-.33, -.85), V2(-.33, .6) }); Go({ V2(.33, -.6), V2(.33, .85) }); break;
 			}

@@ -1,5 +1,6 @@
 #include "EmberTouch.h"
 #include "EmberGameMode.h"
+#include "EmberWalk.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Misc/App.h"
@@ -27,7 +28,7 @@ bool AEmController::InputKey(const FInputKeyEventArgs& A)
 TArray<FEmTouchBtn> AEmGameMode::Glass(float W) const // what lies under the thumbs; W: how wide the picture is in hundredths of its height
 {
 	TArray<FEmTouchBtn> L; if (!Player || Scr != EScr::Play || CineT >= 0 || !Player->Alive()) return L; const float K = Opt.TouchSize; auto Rt = [&](EEmTouch B, float X, float Y, float R, bool bLook = true) { L.Add({ B, FVector2D(W - X * K, 100 - Y * K), R * K, bLook }); };
-	Rt(EEmTouch::Light, 17, 19, 9.5f); Rt(EEmTouch::Heavy, 18, 39, 7.4f); Rt(EEmTouch::Roll, 36, 11.5f, 7.4f); Rt(EEmTouch::Guard, 36.5f, 28.5f, 7.6f); if (CanLeap()) Rt(EEmTouch::Leap, 52, 19, 6.4f); if (Near.Do && bPlay) Rt(EEmTouch::Use, 53, 35, 7); Rt(EEmTouch::Lock, 34, 45.5f, 5.8f);
+	Rt(EEmTouch::Light, 17, 19, 9.5f); Rt(EEmTouch::Heavy, 18, 39, 7.4f); Rt(EEmTouch::Roll, 36, 11.5f, 7.4f); Rt(EEmTouch::Guard, 36.5f, 28.5f, 7.6f); if (CanLeap()) Rt(EEmTouch::Leap, 52, 19, 6.4f); if (AEmWalk::On()) Rt(EEmTouch::Burst, 50, 47, 5.8f); if (Near.Do && bPlay) Rt(EEmTouch::Use, 53, 35, 7); Rt(EEmTouch::Lock, 34, 45.5f, 5.8f);
 	L.Add({ EEmTouch::Crouch, FVector2D(46 * K, 100 - 9 * K), 5.4f * K, false });
 	{ int32 N = 0; for (auto& S : { TPair<const TCHAR*, EEmTouch>(TEXT("flame"), EEmTouch::Flame), TPair<const TCHAR*, EEmTouch>(TEXT("nova"), EEmTouch::Nova), TPair<const TCHAR*, EEmTouch>(TEXT("bless"), EEmTouch::Bless) }) if (Rec.Spells.Contains(FName(S.Key))) Rt(S.Value, 8.5f + 13 * N++, 57.5f, 5.6f); }
 	L.Add({ EEmTouch::Flask, FVector2D(9, 17.5f), 5.4f, false }); L.Add({ EEmTouch::FlaskFp, FVector2D(21.5f, 17.5f), 5.4f, false }); if (Player->Owned.Num() > 1) L.Add({ EEmTouch::Swap, FVector2D(34, 17.5f), 5.4f, false });
@@ -35,7 +36,7 @@ TArray<FEmTouchBtn> AEmGameMode::Glass(float W) const // what lies under the thu
 }
 void AEmGameMode::Fingers() // once a frame, whoever asks first
 {
-	auto& G = Tch; if (G.Frame == GFrameCounter) return; G.Frame = GFrameCounter; G.bTap = false; G.Drag = G.Turn = G.Move = FVector2D::ZeroVector; G.Pinch = 0; G.bStick = G.bSprint = false; for (int32 I = 0; I < 16; I++) G.Down[I] = G.Pressed[I] = false;
+	auto& G = Tch; if (G.Frame == GFrameCounter) return; G.Frame = GFrameCounter; G.bTap = false; G.Drag = G.Turn = G.Move = FVector2D::ZeroVector; G.Pinch = 0; G.bStick = G.bSprint = false; for (int32 I = 0; I < int32(EEmTouch::N); I++) G.Down[I] = G.Pressed[I] = false;
 	auto* C = Player ? Cast<AEmController>(Player->GetController()) : nullptr; if (!C || Player->bBot) return; FVector2D V(1, 1); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(V); if (V.Y < 2) return; const double U = V.Y / 100; const float W = V.X / U, Raw = FMath::Min(.1f, float(FApp::GetDeltaTime())), K = Opt.TouchSize;
 	const auto L = Glass(W); const bool bGame = Scr == EScr::Play; TArray<FVector2D> Was; for (auto& Q : G.F) Was.Add(Q.At);
 	for (auto& E : C->Ev)

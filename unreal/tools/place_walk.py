@@ -20,10 +20,10 @@ for (b, m), t in K.items():
 def cubes(L, name, mat, cull): # boxes in heaps
     if not L: return
     t = [unreal.Transform(V(o[0] * 100, o[2] * 100, o[1] * 100), unreal.Rotator(0, 0, y), V(s[0], s[2], s[1])) for o, s, y, _ in L]; a = EV.make_instances(cube, t, [mat] if mat else [], bool(mat), cull, name); return a, a.get_component_by_class(unreal.InstancedStaticMeshComponent)
-for k in ('floor', 'wall', 'ice'): a, c = cubes([q for q in J['seen'] if q[3] == k], 'walk_seen_' + k, EL.load_asset(f'{G}Mat/M_walk_{k}'), 0); c.set_collision_profile_name('BlockAll')
+for k in ('floor', 'wall', 'ice'): a, c = cubes([q for q in J['seen'] if q[3] == k], 'walk_seen_' + k, EL.load_asset(f'{G}Mat/M_walk_{k}'), 0); c.set_collision_profile_name('BlockAll'); c.set_editor_property('can_ever_affect_navigation', True) # make_instances leaves it off: without it nobody here knew a way round a corner
 post = lambda q: q[1][0] < .85 and q[1][2] < .85 and not q[2]
 for n, L in (('wall', [q for q in J['solid'] if not post(q)]), ('post', [q for q in J['solid'] if post(q)])): # a post stops bodies, not the camera
-    a, c = cubes(L, 'walk_solid_' + n, None, 0); a.set_actor_hidden_in_game(True); c.set_visibility(False); c.set_collision_profile_name('BlockAll' if n == 'wall' else 'BlockAllDynamic'); [c.set_editor_property(q, False) for q in ('cast_shadow', 'visible_in_ray_tracing', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting')]
+    a, c = cubes(L, 'walk_solid_' + n, None, 0); a.set_actor_hidden_in_game(True); c.set_visibility(False); c.set_collision_profile_name('BlockAll' if n == 'wall' else 'BlockAllDynamic'); c.set_editor_property('can_ever_affect_navigation', True); [c.set_editor_property(q, False) for q in ('cast_shadow', 'visible_in_ray_tracing', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting')]
 def prop(n): return EL.load_asset([q for q in EL.list_assets(f'{G}Props/{n}') if '/StaticMeshes/' in q][0].split('.')[0])
 FL = {}
 for n, x, y, z, w, size in J['flank']:

@@ -1,5 +1,5 @@
 // The walking abbey (docs/WALKING_ABBEY.md): a house on the back of a beast. The floor leans at every step it takes, a lantern of five flames is lent out and won back, and the wax people are not killed but lit.
-// Only behind -EmWalk, with a record of its own. The stone itself never turns: the picture, whatever hangs and the bodies lean instead, and whoever stands is carried to the low side. Places and people: tools/walk.py.
+// One comes here over the frozen sea, once the liner is at peace (-EmWalk begins here at once, with a record of its own). The stone itself never turns: the picture, whatever hangs and the bodies lean instead, and whoever stands is carried to the low side. Places and people: tools/walk.py.
 #pragma once
 #include "EmberDeep.h"
 #include "EmberFoe.h"
@@ -24,13 +24,14 @@ class EMBERFALL_API AEmWalk : public AEmDeep
 	GENERATED_BODY()
 public:
 	AEmWalk(); static bool Asked(); static AEmWalk* On(); static void Prepare(AEmGameMode& G);
-	virtual bool CanLeap() const override { return true; } virtual void Dress() override; virtual void Spawn() override; virtual void Offer(FEmOffer Try) override; virtual void Frame(float Dt) override; virtual void Do(FName What) override; virtual FName AreaId(const FVector& P) const override; virtual FVector Safe(const FVector& P) const override; virtual void Won(FName Who) override; virtual void Shown(bool b) override; virtual bool LastOn() const override { return Has(TEXT("ember")); }
+	virtual bool CanLeap() const override { return true; } virtual void Dress() override; virtual void Spawn() override; virtual void Offer(FEmOffer Try) override; virtual void Above(float Dt) override; virtual void Frame(float Dt) override; virtual void Do(FName What) override; virtual FName AreaId(const FVector& P) const override; virtual FVector Safe(const FVector& P) const override; virtual void Won(FName Who) override; virtual void Shown(bool b) override; virtual bool LastOn() const override { return Has(TEXT("ember")); }
 	// ---- the step: which way the floor falls (-1 west, 1 east) and how far, 0..1
 	float Side = 1, K = 0, Clock = 0; int32 Steps = 0, Held = 0, Next_ = 0; static float Way(float Clock); float Amp() const; FQuat Lean(float Share = 1) const; FRotator Look(const FRotator& R) const; float Grip(const AEmFighter* F) const;
 	// ---- the lantern
 	static constexpr int32 Full = 5; int32 Fuel = Full; float BurstT = 9, LostT = 9; bool Spend_(); void Lose(const TCHAR* Say = nullptr); void Fill_(int32 N); void Burst();
 	int32 Bigs() const { return int32(Has(TEXT("big1"))) + Has(TEXT("big2")) + Has(TEXT("big3")); }
 private:
+	bool Open() const; void Follow(); void Return(); UPROPERTY() TObjectPtr<UStaticMeshComponent> Sheet; bool bLaid = false; // the frozen sea before the beach
 	struct FHang { USceneComponent* Pivot = nullptr; UPointLightComponent* L = nullptr; float A = 0, V = 0, Ph = 0, Lag = 1; }; TArray<FHang> Hangs; FHang Own; UStaticMeshComponent* OwnF = nullptr;
 	struct FStand { FVector P; bool bLeft = true; UPointLightComponent* L = nullptr; UInstancedStaticMeshComponent* F = nullptr; }; TArray<FStand> Stands;
 	struct FFilm { FName Id; FVector P; float W = 3, H = 4; bool bX = false; UStaticMeshComponent* M = nullptr; float Melt = -1; }; TArray<FFilm> Films;

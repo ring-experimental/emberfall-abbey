@@ -1,6 +1,6 @@
 # 잿불 수도원 (Emberfall Abbey)
 
-언리얼 엔진 5.9로 만든 다크 판타지 액션 RPG. 본편과 추가 스테이지 셋(가라앉은 종루, 불의 요람, 해무리호)이 들어 있습니다.
+언리얼 엔진 5.9로 만든 다크 판타지 액션 RPG. 본편과 추가 스테이지 넷(가라앉은 종루, 불의 요람, 해무리호, 걷는 수도원)이 들어 있습니다.
 
 지금 기준이 되는 판은 `unreal/`의 언리얼판입니다. 처음에 만든 브라우저(WebGPU)판은 태그 [`browser-final`](https://github.com/ring-experimental/emberfall-abbey/tree/browser-final)로 보관하며, 설명은 [docs/BROWSER.md](docs/BROWSER.md)에 있습니다.
 

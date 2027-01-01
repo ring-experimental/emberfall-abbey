@@ -34,4 +34,6 @@ unreal/Emberfall/Content/Emberfall/Data/extra.json
 !unreal/Emberfall/Content/Emberfall/Data/maps/*.jpg
 !unreal/Emberfall/Content/Emberfall/Data/splash.jpg
 !unreal/Emberfall/Content/Emberfall/Data/load_*.jpg
+!unreal/Emberfall/Content/Emberfall/Data/icons/*.png
+!unreal/Emberfall/Content/Emberfall/Data/icons/*.jpg
 !unreal/Emberfall/Content/Splash

@@ -69,6 +69,7 @@ def folk(x, z, lit, y=0, w=PI, s=1.): FOLK.append([*sh(x, y, z), w, lit, s])
 room('gate', -26, -14, 8, 20, 0, 1.3, 1, e=[(14, 3.2, 4.2)]); way('gate', -13.4, -10.6, 12.4, 15.6, 0, 'x', 4.45)
 for z in (10.4, 17.6): lamp('bra', -24.8, 0, z)
 lamp('cand', -15.2, 0, 19.3); lamp('cand', -15.6, 0, 8.8, 1); hang(-20, 6.6, 14, 2.6); hang(-16.6, 6.6, 11, 2.2)
+DRESS.append(['door', *sh(-25.35, 0, 14), PI / 2, 1]) # the great door one came in by: EmberWalk.cpp, GATE
 WORDS.append(dict(zip('xyz', sh(-23.4, 0, 8.6)), yaw=0, n='문턱의 글', t='여덟을 세면 한 걸음이다. 등이 먼저 흔들리고, 그다음에 바닥이 따라온다. 서두르지 않는 자는 밀리지 않는다.'))
 # ---------------------------------------------------------------- the nave: two rows of shafts, benches, the people; each big candle wakes more of them
 NAVE = dict(n=[(0, 4, 5.6)], so=[(0, 3.2, 4.4)], w=[(-9, 3.2, 4.4), (-2, 2.4, 3.6), (14, 3.2, 4.4)], e=[(-9, 3.2, 4.4)])
