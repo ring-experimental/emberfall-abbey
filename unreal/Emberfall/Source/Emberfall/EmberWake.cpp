@@ -34,7 +34,7 @@ static constexpr float CRACK = 242, MID = 300, SIDE = 38, BIG = .9f, CUT1 = 3.7f
 static const FVector SUN = FVector(1, .10, .235).GetSafeNormal();
 
 AEmWake::AEmWake() { PrimaryActorTick.bCanEverTick = true; PrimaryActorTick.TickGroup = TG_PostPhysics; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); }
-AEmWake* AEmWake::On(UWorld* W) { for (TActorIterator<AEmWake> It(W); It; ++It) return *It; return nullptr; }
+AEmWake* AEmWake::On(UWorld* W) { TActorIterator<AEmWake> It(W); return It ? *It : nullptr; }
 AEmGameMode* AEmWake::G() const { return GetWorld()->GetAuthGameMode<AEmGameMode>(); }
 AEmPilgrim* AEmWake::P() const { return G()->Player.Get(); }
 UStaticMeshComponent* AEmWake::Put(const TCHAR* Path, USceneComponent* To, const FVector& W, const FRotator& R, const FVector& S, bool bShadow)
@@ -89,9 +89,9 @@ void AEmWake::Lay(const FVector& HeartAt, const FVector& Fall)
 	Frost = Decal(TEXT("M_wake_frost"), 1); FrostMi = Frost->CreateDynamicMaterialInstance(); Veins = Decal(TEXT("M_wake_veins"), 2); VeinMi = Veins->CreateDynamicMaterialInstance(); Veins->SetVisibility(false); Warm = Decal(TEXT("M_wake_veins"), 2); Warm->SetDecalMaterial(VeinMi); Warm->DecalSize = FVector(25); Warm->SetVisibility(false);
 	Core = Lamp(C0 + FVector(0, 300, 40), 0, 2600, FLinearColor(1, .44f, .13f), true); Ember = Lamp(H + FVector(0, 215, CRACK), 0, 700, FLinearColor(1, .20f, .05f), true); for (int32 K = 0; K < 2; K++) Run.Add(Lamp(C0, 0, 2200, FLinearColor(1, .46f, .15f))); for (const FVector& Q : { FVector(0, -560, 620), FVector(-300, 1500, 980), FVector(300, 3100, 980) }) { auto* L = Lamp(H + Q, 0, 2400, FLinearColor(.42f, .68f, 1)); L->SetLightingChannels(true, true, false); Cold.Add(L); } Ember->SetLightingChannels(true, true, false);
 	Coal = Put(TEXT("/Engine/BasicShapes/Sphere.Sphere"), nullptr, H, FRotator::ZeroRotator, FVector(.09f, .07f, .08f), false); Coal->SetMaterial(0, Mat(TEXT("M_ghost"))); if (auto* M = Coal->CreateAndSetMaterialInstanceDynamic(0)) M->SetVectorParameterValue(TEXT("Tint"), FLinearColor(2.4f, .34f, .06f)); Coal->SetVisibility(false);
-	Stage_(); Reset(false); UE_LOG(LogTemp, Display, TEXT("EMBER wake: %d chains, %d pieces of ice, %d beasts"), Ropes.Num(), I5[0].Num() + I5[1].Num() + I5[2].Num() + I5[3].Num() + I5[4].Num(), Herd.Num());
+	Stage_(); Renew(false); UE_LOG(LogTemp, Display, TEXT("EMBER wake: %d chains, %d pieces of ice, %d beasts"), Ropes.Num(), I5[0].Num() + I5[1].Num() + I5[2].Num() + I5[3].Num() + I5[4].Num(), Herd.Num());
 }
-void AEmWake::Reset(bool b)
+void AEmWake::Renew(bool b)
 {
 	bWoken = b; Front = b ? 1.15f : 0; Vein = b ? 90 : 0; Seed = 0; Given = -1; Ign = b; Bits.Reset(); for (auto& R : Ropes) if (b && R.bHeart && R.P.Num() > 9) Part(R, 0); else if (!b) { R.bHeart = R.bWall = true; const int32 N = R.P.Num(); for (int32 I = 0; I < N; I++) R.P[I] = R.Q[I] = FMath::Lerp(R.A, R.B, float(I) / (N - 1)); }
 	if (Veins) Veins->SetVisibility(b); Show(0);
@@ -208,7 +208,7 @@ void AEmWake::Film(TFunction<void()> End)
 {
 	auto* Gm = G(); auto* Pl = P(); End_ = MoveTemp(End); Home = H + FVector(0, 245, 0); HomeYaw = PI; Did.Reset(); Roll_ = 0; Was = 0; Ign = Open = 0; Seed = 1; Front = Vein = 0; for (auto& B : Herd) { B.Up = B.bMain; B.Head = B.Walk = 0; B.bBurst = false; B.P = B.P0; } Pl->Lock = nullptr; Pl->Place(Home, HomeYaw); Pl->Set(EEm::Interact); Pl->Play("kneel", 0, 1, 1.4f); Near_(50); Offer(-1); for (auto* M : { Pl->MeshR.Get(), Pl->MeshL.Get() }) if (M) M->SetVisibility(false, true);
 	FEmFilm Fm; Fm.Dur = ENDS; Fm.bHard = true; Fm.From = CUT4 + .8f; Fm.Per = 6.6f; Fm.L = { TEXT("등불은 비었고, 밖이 밝아 온다."), TEXT("얼음 아래 잠들었던 것들이 하나씩 일어선다."), TEXT("걷는 수도원") }; Fm.Up = [this](float Tm, FVector& C, FVector& L, float& V) { Shot(Tm, C, L, V); };
-	Fm.End = [this] { Roll_ = -1; bFar = false; Air(-1); Reset(true); auto* Q = P(); Q->GetCharacterMovement()->SetMovementMode(MOVE_Walking); Q->Place(Home + FVector(0, 120, 0), HomeYaw); Q->ToFree(); Q->CamYaw = 0; for (auto* M : { Q->MeshR.Get(), Q->MeshL.Get() }) if (M) M->SetVisibility(true, true); G()->Fade = 1; if (End_) { auto E = MoveTemp(End_); End_ = nullptr; E(); } }; Gm->Roll(MoveTemp(Fm)); if (From > 0) Gm->Film.T = From; UE_LOG(LogTemp, Display, TEXT("EMBER wake: the film begins"));
+	Fm.End = [this] { Roll_ = -1; bFar = false; Air(-1); Renew(true); auto* Q = P(); Q->GetCharacterMovement()->SetMovementMode(MOVE_Walking); Q->Place(Home + FVector(0, 120, 0), HomeYaw); Q->ToFree(); Q->CamYaw = 0; for (auto* M : { Q->MeshR.Get(), Q->MeshL.Get() }) if (M) M->SetVisibility(true, true); G()->Fade = 1; if (End_) { auto E = MoveTemp(End_); End_ = nullptr; E(); } }; Gm->Roll(MoveTemp(Fm)); if (From > 0) Gm->Film.T = From; UE_LOG(LogTemp, Display, TEXT("EMBER wake: the film begins"));
 }
 void AEmWake::Shot(float Tm, FVector& C, FVector& L, float& V)
 {

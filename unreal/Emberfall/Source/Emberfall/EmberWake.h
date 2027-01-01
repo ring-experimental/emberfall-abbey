@@ -12,7 +12,7 @@ class EMBERFALL_API AEmWake : public AActor
 	GENERATED_BODY()
 public:
 	AEmWake(); void Lay(const FVector& Heart, const FVector& Fall); virtual void Tick(float Dt) override;
-	void Reset(bool bWoken); void Pulse(float K = 1) { Beat = FMath::Max(Beat, K); } void Offer(float K); void Film(TFunction<void()> End); bool Far() const { return bFar; } bool Rolling() const { return Roll_ >= 0; } // Offer: how far the ember is given, 0..1, -1 taken back. Far: he stands on the set over the ice
+	void Renew(bool bWoken); void Pulse(float K = 1) { Beat = FMath::Max(Beat, K); } void Offer(float K); void Film(TFunction<void()> End); bool Far() const { return bFar; } bool Rolling() const { return Roll_ >= 0; } // Offer: how far the ember is given, 0..1, -1 taken back. Far: he stands on the set over the ice
 	UNiagaraComponent* Gas(const FVector& P, float S, int32 Res, bool bFire = false); void Snow(const FVector& P, float R, int32 N, const FLinearColor& C = FLinearColor(1.5f, 1.45f, 1.45f, .9f), float Fast = 1); // Gas: a cloud that is really computed (Niagara Fluids); null where the computer should be spared
 	void Shatter(const FVector& P, const FVector& Mid, int32 N, float V, float Hot = 1); void Crash(const FVector& Up); void Land(const FVector& P); void Try(int32 I); float From = -1; // Try: an effect to look at. From: the film begins here (tests)
 	static AEmWake* On(UWorld* W); static UNiagaraComponent* Fx(UWorld* W, const TCHAR* Path, const FVector& P, const FRotator& R = FRotator::ZeroRotator, float S = 1);
