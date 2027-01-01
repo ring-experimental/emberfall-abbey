@@ -180,6 +180,7 @@ void AEmGameMode::Roll(FEmFilm F) { Film = MoveTemp(F); Film.T = 0; Opened = .3f
 void AEmGameMode::FilmTick(float Raw)
 {
 	Film.T += Raw; if (Opened > 0) Opened -= Raw; auto* C = Cast<APlayerController>(Player->GetController()); bool bSkip = (Player->bBot && Film.T > 4) || (Opened <= 0 && (Tch.bTap || (C && Back(C)))); if (C && Opened <= 0) for (const FKey& K : { EKeys::E, EKeys::Enter, EKeys::SpaceBar, EKeys::Escape, EKeys::LeftMouseButton, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_Special_Right }) if (C->WasInputKeyJustPressed(K)) bSkip = true;
+	static const bool bStay = FParse::Param(FCommandLine::Get(), TEXT("EmStay")); /* for recordings beside a pad in use */ if (bStay) bSkip = false;
 	if (bSkip && Film.T < Film.Dur - .5f) Film.T = Film.Dur - .5f; Fade = Film.bHard ? 0 : Film.bOut ? FMath::Clamp(1 - (Film.Dur - Film.T) / 2, bSkip ? .2f : 0.f, 1.f) : FMath::Max(0.f, 1 - Film.T / 1.2f); if (Film.T >= Film.Dur) { auto F = MoveTemp(Film.End); Film = FEmFilm(); Scr = EScr::Play; bPlay = true; if (C) { C->SetInputMode(FInputModeGameOnly()); } Player->Swallow(); if (F) F(); }
 }
 void AEmGameMode::Opening()

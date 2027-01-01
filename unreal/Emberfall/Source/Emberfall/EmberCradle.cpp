@@ -2,6 +2,7 @@
 #include "EmberDrake.h"
 #include "EmberGameMode.h"
 #include "EmberFx.h"
+#include "EmberMelt.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -65,11 +66,19 @@ void AEmCradle::Sheets()
 {
 	const bool bMv = SinkT >= 0, bEnd = Has(TEXT("ember")) && !G()->Film.Up; for (auto& S : Sh)
 	{
-		auto* C = S.C.Get(); if (!C) continue; bool b; double H = LV[S.K]; if (S.bDisc) { b = S.K == K || (bMv && S.K == K - 1); if (bMv && S.K == K) b = S.K == 3; if (S.K == K - 1) { H = Y; if (bMv && Y < -3.4) b = false; } } else { b = (S.K == K && (!bMv || Y < LV[S.K] + 1.2)) || (bMv && S.K == K - 1 && Y > LV[S.K] - 3); if (S.K != K) H = Y; } C->SetVisibility(b); C->SetWorldLocation(At(0, H, 0));
+		auto* C = S.C.Get(); if (!C) continue; bool b; double H = LV[S.K]; if (S.bDisc) { b = S.K == K || (bMv && S.K == K - 1); if (bMv && S.K == K) b = S.K == 3; if (S.K == K - 1) { H = Y; if (bMv && Y < -3.4) b = false; } if (Melt.IsValid()) b = false; } else { b = (S.K == K && (!bMv || Y < LV[S.K] + 1.2)) || (bMv && S.K == K - 1 && Y > LV[S.K] - 3); if (S.K != K) H = Y; } C->SetVisibility(b); C->SetWorldLocation(At(0, H, 0));
 	}
 	for (auto& F : Fa) for (int32 I = 0; I < 4; I++) if (auto* C = F.C[I].Get()) C->SetVisibility(I == K && !bEnd && (!F.Lv.Num() || F.Lv.Contains(K))); for (auto& L : Red) if (L.Value.IsValid()) { L.Value->SetVisibility((L.Key == K || (bMv && L.Key == K - 1)) && !bEnd); if (bMv && L.Key == K - 1) { FVector W = L.Value->GetComponentLocation(); W.Z = (Y + 2.2) * 100; L.Value->SetWorldLocation(W); } else { FVector W = L.Value->GetComponentLocation(); W.Z = (LV[L.Key] + 2.2) * 100; L.Value->SetWorldLocation(W); } }
 }
 void AEmCradle::Sink(int32 N, float D) { K = N; SinkT = 0; SinkD = D; Y0 = LV[N - 1]; Y1 = N == 3 ? -4.2 : LV[N]; Set("Was", Y0); Hot = 1; Set("Hot", 1); Ways(); Sheets(); }
+
+// while the film runs the lava of the crater is a computed liquid; afterwards the still sheets lie there again
+void AEmCradle::Pour(int32 N, float Dur)
+{
+	Sink(N, Dur); if (!AEmMelt::Can(G()->Opt.Grp[4])) return; TArray<AEmMelt::FDrain> Out; if (N == 1) Out.Add({ FVector2f(2.6f, -6.8f), 2.8f, 1 }); else if (N == 2) Out.Add({ FVector2f(-3.6f, -7.2f), 2.8f, -1 }); else { Out.Add({ FVector2f(-1, -1.5f), 3.4f, 1 }); for (auto& O : Pools) Out.Add({ FVector2f(O.X, O.Z), 2.5f, Out.Num() & 1 ? 1.f : -1.f }); }
+	auto* M = GetWorld()->SpawnActor<AEmMelt>(); M->Begin(this, Y0, Y1, N == 3 ? 21.4 : 14.6, N == 3 ? 21 : 14.3, 13.6, Out); Melt = M; Sheets(); for (int32 I = 0; I < 11; I++) G()->Later.Add({ .5f + I * .62f, [this, I, O = Out[0].C] { if (Melt.IsValid()) PlaySnd(TEXT("splash"), At(O.X, Y, O.Y), .55f - .03f * I, Rr(.26f, .4f), 16); } });
+}
+void AEmCradle::Dam() { if (auto* M = Melt.Get()) { UE_LOG(LogTemp, Display, TEXT("EMBER melt: gone; a picture cost %.1f ms (stream %.1f, crust %.1f, drops %.1f, drawing %.1f, plates %.1f), the worst %.1f, %d drops at most"), (M->Part[0] + M->Part[1] + M->Part[2] + M->Part[3] + M->Part[4]) / FMath::Max(1, M->Steps), M->Part[0] / FMath::Max(1, M->Steps), M->Part[1] / FMath::Max(1, M->Steps), M->Part[2] / FMath::Max(1, M->Steps), M->Part[3] / FMath::Max(1, M->Steps), M->Part[4] / FMath::Max(1, M->Steps), M->WorstMs, M->MostGobs); M->Destroy(); } Melt = nullptr; Sheets(); }
 
 // ---------------------------------------------------------------- columns of steam and of fire
 int32 AEmCradle::Plume(const FVector& W, const FVector& Ax, float Wd, float Seed, bool bFire)
@@ -156,9 +165,9 @@ void AEmCradle::Drain(int32 I)
 {
 	auto* Gm = G(); auto* Pr = P(); auto& Q = Wh[I]; if (Has(Q.Id) || Gm->Film.Up) return; const FVector W = At(Q.P.X, Q.P.Y + 1.2, Q.P.Z); Pr->Set(EEm::Interact); Pr->Face(W, 99, 1); Pr->Play("cast", .25f, .42f); Q.To = 7; PlaySnd(TEXT("gate"), W, 1.1f, .6f); Gm->Later.Add({ .5f, [this, W] { PlaySnd(TEXT("gate"), W, 1, .5f); } });
 	Gm->Later.Add({ 1.4f, [this, I] {
-		auto* M = G(); auto* Pr2 = P(); if (!Pr2->Alive() || !bOn) return; Mark(Wh[I].Id.ToString()); Pr2->ToFree(); Pr2->Lock = nullptr; M->Sound(TEXT("stone_crumble"), nullptr, 1, .4f); M->Sound(TEXT("boss_slam"), nullptr, .8f, .45f); Sink(I + 1, 6); UE_LOG(LogTemp, Display, TEXT("EMBER sluice %d is open"), I + 1);
-		static const double C[3][6] = { { -11.4, 30.8, 4.6, 3, 25, -5 }, { 11.3, 22.4, -2.9, -5.4, 13.6, -7.6 }, { 3, 15.6, 10.6, -1, -2.6, -3.6 } }; FEmFilm F; F.Dur = 7.4f; F.bHard = true; F.Up = [this, I](float Tt, FVector& A, FVector& L, float& Fv) { const float E = FMath::Min(1.f, Tt / 7.4f); const auto* Q2 = C[I]; A = At(Q2[0], Q2[1] - E * 1.1, Q2[2]); L = At(Q2[3], Q2[4] - E * (I == 2 ? 1.5 : 4), Q2[5]); Fv = 60; A += FVector(Rr(-1, 1), Rr(-1, 1), Rr(-1, 1)) * (Tt < 5 ? 1.2f : .3f); };
-		F.End = [this, I] { static const TCHAR* S[] = { TEXT("잠겨 있던 저장고의 바닥이 드러났다"), TEXT("분화구 벽에 식어 가는 돌기둥 계단이 드러났다"), TEXT("산의 바닥에 섬이 떠올랐다") }; auto* M2 = G(); if (SinkT >= 0) SinkT = SinkD; Breaks(); M2->Banner = FString::Printf(TEXT("용암이 내려갔다   %d / 3"), I + 1); M2->BannerT = 0; M2->Quest(); M2->Later.Add({ 2.6f, [M2, T_ = FString(S[I])] { M2->Toast(T_); } }); Drained(I + 1); }; M->Roll(MoveTemp(F));
+		auto* M = G(); auto* Pr2 = P(); if (!Pr2->Alive() || !bOn) return; Mark(Wh[I].Id.ToString()); Pr2->ToFree(); Pr2->Lock = nullptr; M->Sound(TEXT("stone_crumble"), nullptr, 1, .4f); M->Sound(TEXT("boss_slam"), nullptr, .8f, .45f); Pour(I + 1, 6.8f); UE_LOG(LogTemp, Display, TEXT("EMBER sluice %d is open"), I + 1);
+		static const double C[3][6] = { { -11.4, 30.8, 4.6, 3, 25, -5 }, { 11.3, 22.4, -2.9, -5.4, 13.6, -7.6 }, { 3, 15.6, 10.6, -1, -2.6, -3.6 } }; FEmFilm F; F.Dur = 9.6f; F.bHard = true; F.Up = [this, I](float Tt, FVector& A, FVector& L, float& Fv) { const float E = FMath::Min(1.f, Tt / 9.6f); const auto* Q2 = C[I]; A = At(Q2[0], Q2[1] - E * 1.1, Q2[2]); L = At(Q2[3], Q2[4] - E * (I == 2 ? 1.5 : 4), Q2[5]); Fv = 60; if (Melt.IsValid() && Tt > 5.7f) /* close to what rises out of it, and what runs off that */ { static const double N[3][6] = { { -7.5, 21.2, 7.6, 1.5, 17.6, -.4 }, { 5.2, 14.6, 5.6, -2.6, 9.6, -11.5 }, { -7.5, 1.5, 7.5, 1, -2.8, -3 } }; const float U = (Tt - 5.7f) / 3.9f; const auto* Q3 = N[I]; A = At(Q3[0] + U * .9, Q3[1] - U * .7, Q3[2] - U * .5); L = At(Q3[3] + U * .8, Q3[4], Q3[5]); Fv = 50; } A += FVector(Rr(-1, 1), Rr(-1, 1), Rr(-1, 1)) * (Tt < 7 ? 1.2f : .3f); };
+		F.End = [this, I] { static const TCHAR* S[] = { TEXT("잠겨 있던 저장고의 바닥이 드러났다"), TEXT("분화구 벽에 식어 가는 돌기둥 계단이 드러났다"), TEXT("산의 바닥에 섬이 떠올랐다") }; auto* M2 = G(); if (SinkT >= 0) SinkT = SinkD; Dam(); Breaks(); M2->Banner = FString::Printf(TEXT("용암이 내려갔다   %d / 3"), I + 1); M2->BannerT = 0; M2->Quest(); M2->Later.Add({ 2.6f, [M2, T_ = FString(S[I])] { M2->Toast(T_); } }); Drained(I + 1); }; M->Roll(MoveTemp(F));
 	} });
 }
 void AEmCradle::Turn()
@@ -207,7 +216,7 @@ bool AEmCradle::Up(double X, double Yy, double Z, double R, double H, float Soft
 }
 void AEmCradle::Vent(FEmVent& Q, float Dt)
 {
-	auto* Gm = G(); auto* Pr = P(); const FVector L = Here(Pr->Feet()); const double Far = FVector2D(Q.X - L.X, Q.Z - L.Z).Size(); const bool bLive = (!Q.Lv.Num() || Q.Lv.Contains(K)) && SinkT < 0 && !Has(TEXT("ember")), bNear = bLive && Far < 34 && FMath::Abs(Q.Y - L.Y) < 13; int32 S = 0; float W = 0, F = 0;
+	auto* Gm = G(); auto* Pr = P(); const FVector L = Here(Pr->Feet()); const double Far = FVector2D(Q.X - L.X, Q.Z - L.Z).Size(); const bool bLive = (!Q.Lv.Num() || Q.Lv.Contains(K)) && SinkT < 0 && !Melt.IsValid() && !Has(TEXT("ember")), bNear = bLive && Far < 34 && FMath::Abs(Q.Y - L.Y) < 13; int32 S = 0; float W = 0, F = 0;
 	if (bLive) { if (Q.Kind == EVent::White) { S = 1; W = Q.Id == TEXT("w0") && Gm->Boss && Gm->Boss->D.bDrake ? 0 : 1; } else if (Q.Kind == EVent::Arena) { Q.On = FMath::Max(0.f, Q.On - Dt); S = 1; W = Cl(Q.On * 2) * Cl((7 - Q.On) * 1.5f); } else { const float U = FMath::Fmod(T + Q.Ph, T7); if (U < WHITE) { S = 1; W = Cl(U * 2.4f) * Cl((WHITE - U) * 2.4f); } else if (U < WARN) S = 0; else if (U < FIRE) S = 2; else if (U < OUT_) { S = 3; F = Cl((U - FIRE) * 9) * Cl((OUT_ - U) * 4); } } }
 	ShowPlume(Q.W, W * .9f); for (int32 I : Q.Sides) ShowPlume(I, W * .6f); if (Q.F >= 0) ShowPlume(Q.F, F); if (!bNear) { Q.S = S; return; } const FVector A = At(Q.X, Q.Y + .15, Q.Z);
 	if (S != Q.S) { Q.S = S; if (S == 2) { PlaySnd(TEXT("magic_cast"), A, .55f, 1.9f); PlaySnd(TEXT("gate"), A, .3f, 2.4f); Gm->Circle(A, Q.R * 1.3f, .95f, 0); } else if (S == 3) { Q.Hit.Reset(); PlaySnd(TEXT("fireball_hit"), A, .9f, .75f, 4); if (Far < 9) Pr->ShakeCam(.25f); Gm->Gleam(A + FVector(0, 0, 135), 46, 1100, 1.7f); } else if (S == 1 && Q.Kind == EVent::Turn) PlaySnd(TEXT("whoosh_heavy"), A, .4f, .55f); }
@@ -218,12 +227,12 @@ void AEmCradle::Vent(FEmVent& Q, float Dt)
 void AEmCradle::Breath(float Dt)
 {
 	auto* Gm = G(); auto* Pr = P(); const FVector L = Here(Pr->Feet()); Cd -= Dt; if (Hot > 0) { Hot = FMath::Max(0.f, Hot - Dt / 125); Set("Hot", Hot); }
-	if (SinkT >= 0) { SinkT += Dt; Y = Y0 + (Y1 - Y0) * Ease(SinkT / SinkD); Set("Lv", Y); if (SinkT >= SinkD) { SinkT = -1; Y = LV[K]; Set("Lv", LV[K]); } Sheets(); } if (K == 3 && L.Y < 6 && !Has(TEXT("ember"))) for (auto& O : Pools) if (FMath::FRand() < Dt * 9) Spit(At(O.X + Rr(-.4f, .4f), FY[4] + .1, O.Z + Rr(-.4f, .4f)), 1, .65f);
+	if (SinkT >= 0) { SinkT += Dt; Y = Y0 + (Y1 - Y0) * Ease(SinkT / SinkD); Set("Lv", Y); if (SinkT >= SinkD) { SinkT = -1; Y = LV[K]; Set("Lv", LV[K]); } Sheets(); } if (Melt.IsValid()) Melt->Step(Dt, SinkT >= 0 ? Y : Y1); if (K == 3 && L.Y < 6 && !Has(TEXT("ember"))) for (auto& O : Pools) if (FMath::FRand() < Dt * 9) Spit(At(O.X + Rr(-.4f, .4f), FY[4] + .1, O.Z + Rr(-.4f, .4f)), 1, .65f);
 	bLift = false; for (auto& Q : V) Vent(Q, Dt);
 	{ const bool b = Has(TEXT("valve")); FlueK += ((b ? 1 : 0) - FlueK) * FMath::Min(1.f, Dt * 1.6f); for (int32 I : FlueP) ShowPlume(I, FlueK * .8f); if (bBars == b) { bBars = !b; for (auto& C : Bars) C->SetVisibility(!b); for (auto& C : BarS) On(C.Get(), !b); } if (b) { Up(23.2, FY[3] - .3, 23.2, 1.6 * .92, FY[0] - FY[3] + 2.6, 0, true, 6.8f, Dt); if (FVector2D(23.2 - L.X, 23.2 - L.Z).Size() < 11 && FMath::FRand() < Dt * 14) Steam(At(23.2 + Rr(-1, 1), L.Y + Rr(-3, 2), 23.2 + Rr(-1, 1)), FVector(0, 0, Rr(4, 7)), Rr(.3f, .6f), Rr(.7f, 1.3f), .12f); } }
 	if (bLift && !bWasLift) { Gm->Sound(TEXT("whoosh_heavy"), Pr, .5f, .6f); Pr->Did.Add("steam"); } bWasLift = bLift;
 	// ---- plates
-	const bool bLive = SinkT < 0 && !Has(TEXT("ember")); for (auto& C : Cr)
+	const bool bLive = SinkT < 0 && !Melt.IsValid() && !Has(TEXT("ember")); for (auto& C : Cr)
 	{
 		const bool b = bLive && C.K == K; C.M->SetVisibility(b); if (!b) { Put(C.D, false); continue; } if (C.T < 0) { if (Onto(C.D)) { C.T = 0; PlaySnd(TEXT("stone_crumble"), At(C.X, C.D.Y, C.Z), .5f, 1.7f); } } else if ((C.T += Dt) > 7.4f) C.T = -1;
 		const float Q = C.T, Dy = Q < 0 ? 0 : Q < .7f ? -.03f * (Q / .7f) : Q < 2.4f ? -.03f - .62f * FMath::Pow((Q - .7f) / 1.7f, 1.5f) : Q < 6.4f ? -.9f : -.9f * (1 - (Q - 6.4f)); C.D.Y = LV[C.K] + .16 + FMath::Sin(T * .9f + C.Ph) * .02 + Dy; Put(C.D, C.D.Y > LV[C.K] - .02); C.M->SetWorldLocationAndRotation(At(C.X, C.D.Y, C.Z), EmRot(FMath::Sin(T * .7f + C.Ph) * .014f + (Q > 0 && Q < .7f ? Rr(-.01f, .01f) : 0), 0, FMath::Cos(T * .8f + C.Ph) * .014f)); C.I->SetScalarParameterValue(TEXT("Hot"), Q < 0 ? .22f + .08f * FMath::Sin(T + C.Ph) : Cl(.3f + Q * .4f)); if (Q > .2f && Q < 2.3f && FMath::FRand() < Dt * 14) Gm->Embers(At(C.X, LV[C.K] + .1, C.Z) + EmDir(Rr(0, 6.28f)) * C.R * 100, 1, .1f, 1.2f);
