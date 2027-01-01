@@ -5,7 +5,7 @@ import json, os, math, random
 T = os.path.dirname(os.path.abspath(__file__)); D = os.path.normpath(T + '/../Emberfall/Content/Emberfall/Data') + '/'; X = os.path.normpath(T + '/../Export') + '/'; PI = math.pi
 src = open(T + '/crypt.py', encoding='utf8').read(); src = src[src.index("W = 'ChapelWall_01"):src.index("exec(open(R + 'tools/crypt_plan.py'")]; O = []; B = []; rnd = random.Random(7); exec(compile(src, 'crypt.py', 'exec'), globals()) # only the helpers; every height is given here, the ground of stage one is not asked
 SY, SZ = -28, 55; OX = 3600; sh = lambda x, y, z: [round(x, 3), round(y + SY, 3), round(z + SZ, 3)]
-V = []; H = [] # seen slabs, unseen walls: x0 x1 y0 y1 z0 z1 (+ yaw)
+V = []; EY = []; H = [] # seen slabs, unseen walls: x0 x1 y0 y1 z0 z1 (+ yaw)
 def slab(x0, x1, y0, y1, z0, z1, m='floor'): V.append([x0, x1, y0, y1, z0, z1, m])
 def hide(x0, x1, y0, y1, z0, z1, yaw=0): H.append([x0, x1, y0, y1, z0, z1, yaw])
 def floor(x0, x1, z0, z1, y, t=.6, m='floor'): slab(x0, x1, y - t, y, z0, z1, m)
@@ -24,7 +24,7 @@ def side(b, A, Z, y, s, tiers, doors=(), plan='ppwp', up='wwpw', solid=True, out
         if solid: o0, o1 = -(.94 if out else .62) * s, .42 * s; m = r.at((a + c) / 2, (o0 + o1) / 2); H.append([m[0] - (c - a) / 2, m[0] + (c - a) / 2, y - .5, y + Hh, m[1] - (o1 - o0) / 2, m[1] + (o1 - o0) / 2, r.yaw]) # as deep as its shafts stand out: neither body nor camera gets into them; out: one stands behind it as well
     for d, w, h in sorted(doors):
         part(t, d - w / 2); t = d + w / 2; door(b, r.at(d - w / 2, -.3), r.at(d + w / 2, -.3), y, h, 1., (1.45 / 1.27), legs=False) # the stone of the arch is flat above: its top is the top of the opening
-        for e in (-1, 1): p = r.at(d + e * (w / 2 + .02), -.3); put(b, COL2 % rnd.choice((1, 2, 3)), p[0], y - .1, p[1], rnd.uniform(0, 360), (.8, .8, (h - 1.3) / 3.87))
+        for e in (-1, 1): p = r.at(d + e * (w / 2 + .02), -.3); put(b, COL2 % rnd.choice((1, 2, 3)), p[0], y - .1, p[1], rnd.uniform(0, 360), (.8, .8, (h - 1.3) / 3.87)); EY.append([p[0] - .36, p[0] + .36, y - .1, y + h, p[1] - .36, p[1] + .36, r.yaw]) # the shaft stands into the opening: bodies pass by it, the camera must not go through
         over(b, r, d - w / 2, d + w / 2, y + h - .04, y + 5.42 * s, s, tiers == 1); p = r.at(d, -.33)
         if tiers > 1: wall(b, r.at(d - w / 2), r.at(d + w / 2), [''.join(up[(i + k) % 4] for i in range(max(1, round(w / 2.5 / s)))) for k in range(tiers - 1)], s, y=y + 5.42 * s, posts=0) # the storeys above know nothing of the door
         V.append([p[0] - w / 2 - .1, p[0] + w / 2 + .1, y + h - .06, y + Hh, p[1] - .2, p[1] + .2, 'wall', r.yaw]); H.append([p[0] - w / 2, p[0] + w / 2, y + h - .1, y + Hh, p[1] - .4, p[1] + .4, r.yaw])
@@ -193,5 +193,5 @@ F_ = random.Random(11); FLANK = [] # the beast under the house: its back and sid
 for i in range(26):
     a = i / 26 * 2 * PI; x, z = 4 + math.cos(a) * (45 if math.cos(a) > 0 else 62), -14 + math.sin(a) * 66; FLANK.append([F_.choice(('cliff1', 'cliff2', 'cliff4')), x + OX, -30 + SY, z + SZ, math.degrees(-a) + 90 + F_.uniform(-25, 25), F_.uniform(36, 48)])
 for x, z, k, m in ((-230, 120, 70, 'crag'), (190, 260, 90, 'crag2'), (310, 60, 80, 'crag'), (-90, 330, 95, 'crag2'), (60, 410, 110, 'crag'), (-320, -60, 90, 'crag2'), (260, -190, 80, 'crag')): FLANK.append([m, x + OX, -62 + SY, z + SZ, F_.uniform(0, 360), k])
-json.dump({'flank': FLANK, 'ice': -64 + SY, 'pieces': P, 'seen': boxes(V), 'solid': boxes(H)}, open(X + 'walk.json', 'w'))
+json.dump({'flank': FLANK, 'ice': -64 + SY, 'pieces': P, 'seen': boxes(V), 'solid': boxes(H), 'eye': boxes(EY)}, open(X + 'walk.json', 'w'))
 print('pieces', len(P), 'slabs', len(V), 'walls', len(H), 'lamps', len(LAMPS), 'people', len(FOLK), 'foes', len(FOES), 'json', os.path.getsize(D + 'walk.json'))
