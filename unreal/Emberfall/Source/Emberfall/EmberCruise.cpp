@@ -161,7 +161,7 @@ void AEmCruise::Morning()
 {
 	auto* Gm = G(); if (!bOn) return; P()->ToFree(); P()->Lock = nullptr; Gm->Curtain = [this] {
 		auto* M = G(); for (auto& E : M->FoesHeld) if (E && E->D.Type != TEXT("captain")) { E->Trail(false); M->Foes.Remove(E.Get()); E->Destroy(); } M->FoesHeld.RemoveAll([](const TObjectPtr<AEmFoe>& E) { return !IsValid(E.Get()); }); By.Reset(); Back.Reset(); Weather(); SkyT = .3f; Wake(3); Reveal(); ToSpot(68, 42.6, 5, -1.3f); M->Sound(TEXT("holy"), nullptr, .7f); UE_LOG(LogTemp, Display, TEXT("EMBER the morning has come"));
-		FEmFilm F; F.Dur = 13.4f; F.From = 1.6f; F.Per = 3.7f; F.L = { TEXT("등대가 꺼진 밤, 선장은 새벽을 멈추어 배를 가라앉지 않게 했다."), TEXT("아무도 죽지 않았고, 아무도 도착하지 못했다."), TEXT("이제 배에 불이 켜졌다. 멀리 수도원의 창에도, 하나.") }; F.Up = [this](float Tt, FVector& A, FVector& L, float& Fv) { const float E = Ease(Tt / 13); A = At(46 - E * 6, 46 + E * 7, 9 + E * 5); L = At(78 + E * 12, 46 - E, -2 + E * 4); Fv = 55; }; F.End = [this] { auto* M2 = G(); M2->Quest(); M2->Store(); M2->Banner = TEXT("새벽이 왔다"); M2->BannerT = 0; }; M->Roll(MoveTemp(F));
+		FEmFilm F; F.Dur = 13.4f; F.From = 1.6f; F.Per = 3.7f; F.L = { TEXT("등대가 꺼진 밤, 선장은 새벽을 멈추어 배를 가라앉지 않게 했다."), TEXT("아무도 죽지 않았고, 아무도 도착하지 못했다."), TEXT("이제 배에 불이 켜졌다. 멀리 수도원의 창에도, 하나.") }; F.Up = [this](float Tt, FVector& A, FVector& L, float& Fv) { const float E = Ease(Tt / 13); A = At(46 - E * 6, 46 + E * 7, 9 + E * 5); L = At(78 + E * 12, 46 - E, -2 + E * 4); Fv = 55; }; F.End = [this] { auto* M2 = G(); M2->Quest(); M2->Store(); M2->Banner = TEXT("배를 붙들던 밤이 풀렸다"); M2->BannerT = 0; }; M->Roll(MoveTemp(F));
 	};
 }
 // a body of the player's size walks every storey of every stair tower, both ways, at several paces, in several lanes and at several frame rates:  do stairs

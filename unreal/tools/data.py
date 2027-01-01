@@ -34,6 +34,26 @@ if os.path.exists(R + '/Export/anim/sweep.json'):
         for m in e.get('moves', []):
             if m.get('clip') == 'spin' and e['char'] in ('guard', 'captain', 'harpooner'): m.pop('arc', None); m.update(clip='sweep', win=[[.46, .7], [1.06, 1.28]], tr=.4, m=round(m['m'] * .8, 2), ln=[.42, .68, m['ln'][2]], end=1.9)
 g['DIALOG']['nun']['fourth'].append('우물은 내진 한가운데, 석상이 서 있던 자리에 열려 있습니다. 채비가 되면 그리로 내려가 주세요. …부디, 돌아와 주시고요.') # says where the way goes on
+# the nun of this edition does not declare the end after every stage: only the walking abbey may say "이제 정말로". The night of the liner is the liner's own, the sun of the world stays late
+N_ = g['DIALOG']['nun']
+def line(k, i, was, now): assert N_[k][i] == was, (k, i, N_[k][i]); N_[k][i] = now
+line('deep', 0, '…고요하네요. 이번에는 정말로.', '…고요하네요. 아래에서 부르던 소리가 멎었습니다.')
+line('deep', 2, '오드란의 이름도 성가에 적겠습니다. 순례자여, 고맙습니다. 이제 저도 종을 울리지 않고 잠들 수 있겠어요.', '오드란의 이름을 성가에 적겠습니다. 도망쳤다고 적혀 있던 그 자리에요. 순례자여, 고맙습니다.')
+line('home', 3, '당신의 이름은 그 옆에 적을게요. 이제 정말로 쉬셔도 됩니다, 순례자여.', '당신의 이름은 그 옆에 적을게요. 오늘 밤은 불 곁에서 쉬어 가세요, 순례자여.')
+line('dawn', 0, '창밖으로 보았습니다. 층층이 불을 켠 배가, 해 뜨는 쪽으로 천천히 지나가더군요.', '창밖으로 보았습니다. 층층이 불을 켠 배가, 안개를 벗어나 먼바다로 천천히 나아가더군요.')
+line('dawn', 2, '당신도 그 배를 타고 온 사람이지요. 이제는 정말, 도착하신 거예요.', '당신도 그 배를 타고 온 사람이지요. 먼 길을 돌아, 이제야 닿으셨네요.')
+# the walking abbey: written, but nothing in the game leads there yet (docs/WALKING_ABBEY.md). seventh: she sends him | wait7: while he is away | walk: he is back | after7: from then on
+N_['seventh'] = ['…오늘은 해가 늦게 떴습니다. 산의 불을 돌려준 뒤로, 바다가 조금씩 얼고 있어요.',
+  '옛 성가에 이런 구절이 있습니다. ‘우리는 멈춘 자들이라.’ 저는 늘 겸손의 말인 줄 알았어요.',
+  '다른 수도원은 모두 짐승의 등에서 해를 따라 걸었답니다. 성 아우렐만이 훔친 불을 믿고, 땅에 머물렀던 거예요.',
+  '그런데 언 바다에 발자국이 났습니다. 집 한 채만 한 발자국이요. 걷던 수도원 하나가, 가까이에서 멈추려 하고 있어요.',
+  '창가의 등불을 나눠 담았습니다. 훔친 불이 아니라, 우리가 지킨 불이에요. 꺼뜨리지 마세요. …아니, 꺼뜨려도 좋으니 돌아오세요.']
+N_['wait7'] = ['발자국은 해안에서 언 바다로 이어집니다. 등불은 아끼지 마세요. 나누어도 줄지 않는 불이라고, 저는 그렇게 배웠어요.']
+N_['walk'] = ['…등불이 비었네요. 그런데도 창밖이 이렇게 밝습니다.',
+  '얼음 갈라지는 소리가 여기까지 들렸어요. 하나가 일어서니, 모두 일어서더군요.',
+  '성가의 마지막 줄을 적겠습니다. ‘우리는 멈춘 자들이었네.’ 순례자여… 이제 정말로, 아침이에요.']
+N_['after7'] = ['가끔 바닥이 조금 흔들립니다. 누군가 먼 데서 걷고 있는 거겠지요. 저는 그 소리가 좋아요.']
+g['QUESTS']['main7'] = dict(name='멈춘 자들', steps=['언 바다의 발자국을 따라간다', '큰 초 셋에 불을 붙인다', '종의 방에서 빛을 먹는 것을 만난다', '갈라진 바닥 아래, 식은 심장에 불씨를 준다', '수녀 아델에게 돌아가 알린다'])
 # how hard it is. 'normal' is the beginner's step: its numbers are those of the browser game and must stay. Each step above keeps what the one below has and adds a habit:
 # drink: goes for whoever drinks | guard: heavy blows against a shield that stays up | combo: a second blow out of the first | delay: holds the blow back, never the same rhythm | early, boss: bosses rage sooner and rest less | catch: waits for a roll that comes before the flash
 E_ = g['DIFF']; E_['easy']['desc'] = '맞아도 덜 아프고, 적이 더 오래 뜸을 들인다'; E_['normal'].update(name='초보', desc='처음 걷는 순례자의 길. 적은 한 번에 하나씩 덤빈다')
