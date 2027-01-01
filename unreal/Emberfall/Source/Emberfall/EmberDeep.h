@@ -24,7 +24,7 @@ class EMBERFALL_API AEmDeep : public AActor
 	GENERATED_BODY()
 public:
 	AEmDeep(); virtual void Tick(float Dt) override;
-	void Begin(); void Load(); void Veiled(bool b); void Show(bool bOn); // read the plan and light no fire yet; bring the stone in; be the place one is in
+	void Begin(); virtual void Load(); void Veiled(bool b); void Show(bool bOn); // read the plan and light no fire yet; bring the stone in; be the place one is in
 	virtual bool CanLeap() const { return false; } virtual void Dress() {} virtual void Spawn() {} virtual void Offer(FEmOffer Try) {} virtual void Frame(float Dt) {} virtual void Above(float Dt) {} virtual void Do(FName What) {} virtual bool Act(FName What, AEmFoe* E, const FVector& At, float R) { return false; } virtual void Won(FName Who) {} virtual void OnRouse(AEmFoe* E) {} virtual FName AreaId(const FVector& P) const { return NAME_None; } virtual FVector Safe(const FVector& P) const { return P; } virtual bool Wet(const FVector& P) const { return false; } virtual void Wade(AEmFighter* F, float V) {} virtual bool LastOn() const; virtual void Shown(bool b) {} virtual void Quality(int32 N) {} /* 0..2: how much the effects may cost */
 	const FEmBoss* Master(FName W) const { for (const auto& B : Lesser) if (B.At.Type == W) return &B; return &BossDef; }
 	virtual bool Bad(const FVector& W) const { return false; } virtual bool Refuge(FVector& W) const { return false; } // nobody should set his foot there; where one is safe now, if the ground is not
@@ -34,7 +34,7 @@ public:
 	FVector At(double X, double Y, double Z) const { return EmAt(X + Ox, Y, Z); } FVector Here(const FVector& W) const { return FVector(W.X / 100 - Ox, W.Z / 100, W.Y / 100); } // plan <-> world
 	void ToSpot(double X, double Y, double Z, float Yaw);
 protected:
-	friend class AEmGameMode; friend class AEmCradle;
+	friend class AEmGameMode; friend class AEmCradle; friend class AEmMoth;
 	TSharedPtr<FJsonObject> J; const FEmArr& List(const TCHAR* K) const; static double Num(const FEmArr& A, int32 I, double Else = 0); static FString Text(const FEmArr& A, int32 I); static const FEmArr& Arr(const TSharedPtr<FJsonValue>& V); TArray<double> Nums(const TSharedPtr<FJsonObject>& O, const TCHAR* K) const;
 	USceneComponent* Group(const FVector& W, float Yaw = 0, USceneComponent* To = nullptr); UStaticMeshComponent* Piece(const TCHAR* Name, USceneComponent* To, const FVector& L = FVector::ZeroVector, const FQuat& Q = FQuat::Identity, float S = 1); static UStaticMesh* Kit(const FString& Name); static UStaticMesh* Asset(const FString& Path);
 	UBoxComponent* Box(double X0, double X1, double Z0, double Z1, double Y0, double Y1, USceneComponent* To = nullptr); void On(UBoxComponent* B, bool bOn) const; class UCapsuleComponent* Post(const FVector& W, float R, float H);
