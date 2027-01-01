@@ -1,6 +1,6 @@
 # 해무리호 (불의 요람 다음 스테이지)
 
-2026-12-27 완성, dist에 포함. 고치기 전 원본: `D:/fable-effect/backup-before-cruise/`. 배 설계: `D:/fable-effect/cruise-liner/export/` (3D Builds).
+2026-12-27 완성, dist에 포함. 배 설계: `D:/fable-effect/cruise-liner/export/` (3D Builds).
 
 ## 가는 길과 이야기
 불의 요람을 끝내면(`c.ember`) 해안에 구명정이 떠오르고, 타면 바다가 삼켰던 여객선에 닿는다. 여정은 「돌아온 배」(`main6`). 세 배전반으로 배를 깨우고, 새벽을 멈춘 선장을 쓰러뜨리고, 수녀 아델에게 알린다. 배의 원점은 x 2400, 저장 접두어는 `s.`.
