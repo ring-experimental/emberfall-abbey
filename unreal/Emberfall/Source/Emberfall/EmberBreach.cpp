@@ -48,7 +48,7 @@ void AEmBreach::Lay(const FVector& Top, const FVector& Bottom)
 	Beam = NewObject<USpotLightComponent>(this); Beam->SetupAttachment(RootComponent); Beam->SetIntensityUnits(ELightUnits::Candelas); Beam->SetIntensity(0); Beam->SetLightColor(FLinearColor(.62f, .78f, 1)); Beam->SetAttenuationRadius(3200); Beam->SetOuterConeAngle(34); Beam->SetInnerConeAngle(16); Beam->SetSourceRadius(40); Beam->SetCastShadows(true); Beam->SetVolumetricScatteringIntensity(2); Beam->RegisterComponent(); Beam->SetWorldLocationAndRotation(Up + FVector(0, 0, 1535), FRotator(-90, 0, 0)); Beam->SetVisibility(false); // where the chains tore out of the vault the moon comes in
 	Whole(); UE_LOG(LogTemp, Display, TEXT("EMBER breach: %d pieces in the floor"), Bits.Num());
 }
-void AEmBreach::Whole() { State = 0; T = Since = 0; Lid->SetVisibility(true); Lid->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); for (auto& B : Bits) { B.C->SetVisibility(false); B.C->SetCollisionEnabled(ECollisionEnabled::NoCollision); } }
+void AEmBreach::Whole() { State = 0; T = Since = 0; Lid->SetVisibility(true); Lid->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); for (auto& B : Bits) { B.C->SetVisibility(false); B.C->SetCollisionEnabled(ECollisionEnabled::NoCollision); } if (Bits.Num()) { Bits[0].C->SetWorldLocation(Up - FVector(0, 0, 2)); Bits[0].C->SetVisibility(true); } /* one lies unseen inside the lid: its stone is known to the renderer long before the floor breaks */ }
 void AEmBreach::Loose(FBit& B, const FVector& V)
 {
 	B.Where = 1; Body_(B.C, true); B.C->BodyInstance.bUseCCD = true; B.C->SetSimulatePhysics(true); B.C->SetMassOverrideInKg(NAME_None, FMath::Clamp(B.Size * B.Size * .05f, 40.f, 900.f)); B.C->SetLinearDamping(.05f); B.C->SetAngularDamping(.25f); B.C->SetPhysicsLinearVelocity(V); B.C->SetPhysicsAngularVelocityInDegrees(FMath::VRand() * FMath::FRandRange(20.f, 110.f));
@@ -59,13 +59,13 @@ void AEmBreach::Go() { if (State) return; State = 1; T = 0; auto* Gm = G(); Gm->
 void AEmBreach::Crash()
 {
 	State = 3; Since = 0; auto* Gm = G(); auto* Pl = P(); Lid->SetVisibility(false); Lid->SetCollisionEnabled(ECollisionEnabled::NoCollision); for (auto& L : Glow) L->SetVisibility(true);
-	for (auto& B : Bits) { B.C->SetVisibility(true); Body_(B.C, false); if (B.At == 0) { const FVector O = B.Mid.GetSafeNormal2D(); Loose(B, O * FMath::FRandRange(40.f, 190.f) + FVector(0, 0, B.R < 190 ? FMath::FRandRange(-1150.f, -800.f) : FMath::FRandRange(-420.f, 320.f))); } } const FVector V = Body->GetPhysicsLinearVelocity(); Body->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Ignore); Body->SetPhysicsLinearVelocity(FVector(V.X, V.Y, -900)); // the stone takes some of its speed
+	if (Bits.Num()) Bits[0].C->SetWorldLocation(Up); for (auto& B : Bits) { B.C->SetVisibility(true); Body_(B.C, false); if (B.At == 0) { const FVector O = B.Mid.GetSafeNormal2D(); Loose(B, O * FMath::FRandRange(40.f, 190.f) + FVector(0, 0, B.R < 190 ? FMath::FRandRange(-1150.f, -800.f) : FMath::FRandRange(-420.f, 320.f))); } } const FVector V = Body->GetPhysicsLinearVelocity(); Body->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Ignore); Body->SetPhysicsLinearVelocity(FVector(V.X, V.Y, -900)); // the stone takes some of its speed
 	Gm->Sound(TEXT("bell"), nullptr, 1, .5f); Gm->Sound(TEXT("stone_crumble"), nullptr, 1, .6f); Gm->Sound(TEXT("stone_crumble"), nullptr, .9f, .85f); Gm->Later.Add({ .45f, [Gm] { Gm->Sound(TEXT("stone_crumble"), nullptr, .8f, .5f); } }); Gm->Sound(TEXT("boss_slam"), nullptr, 1, .55f); for (int32 K = 0; K < 10; K++) Gm->Dust(Up + EmDir(K * .628f) * 300, 9, 2.6f); Gm->Embers(Up, 30, 2.5f, 3); if (auto* W = AEmWake::On(GetWorld())) W->Crash(Up); if (FVector::Dist(Pl->GetActorLocation(), Up) < 2500) Pl->ShakeCam(1); UE_LOG(LogTemp, Display, TEXT("EMBER breach: the bell strikes the floor after %.2f s"), T);
 }
 // a record in which it has long happened: the same pieces, already on their way down far below while nobody is there
 void AEmBreach::Open()
 {
-	if (State > 2) return; State = 3; Since = 0; Lid->SetVisibility(false); Lid->SetCollisionEnabled(ECollisionEnabled::NoCollision); for (auto& L : Glow) L->SetVisibility(true); for (auto& C : Chain) C->SetVisibility(false); BeamK = 1; Bell->SetVisibility(false); for (auto& B : Bits) { const bool bIn = B.At < 0; B.C->SetVisibility(bIn); if (bIn) Body_(B.C, false); } bPend = true;
+	if (State > 2) return; if (Bits.Num()) Bits[0].C->SetWorldLocation(Up); State = 3; Since = 0; Lid->SetVisibility(false); Lid->SetCollisionEnabled(ECollisionEnabled::NoCollision); for (auto& L : Glow) L->SetVisibility(true); for (auto& C : Chain) C->SetVisibility(false); BeamK = 1; Bell->SetVisibility(false); for (auto& B : Bits) { const bool bIn = B.At < 0; B.C->SetVisibility(bIn); if (bIn) Body_(B.C, false); } bPend = true;
 }
 void AEmBreach::Lie() // as soon as there is a floor below to lie on
 {

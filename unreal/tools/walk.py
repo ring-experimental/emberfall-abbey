@@ -112,7 +112,7 @@ upper()
 for z in (-3.6, -8.6, -13.6): SWING.append([*sh(28.2, 14.6, z), 8.6])
 for x, y, z in ((15, 0, 3.2), (15.2, 0, -16), (31, 5, 3), (31, 5, -20), (15.2, 5, -20), (31, 0, -2.5), (31, 0, -16), (25.6, 0, 3.2)): lamp('stand', x, y, z)
 lamp('bra', 24, 0, -14); hang(20, 15.6, -6, 7); hang(22, 15.6, 0, 6); stand(25.2, 0, -20); foe('keeper', 21, 0, -11, -PI / 2); foe('snuffed', 17, 5, -19, PI / 2, still=1); CHESTS.append(['a2', *sh(15.4, 5, -18.6), PI / 2, {'give': ['stone', 3], 'souls': 2800}]); LOOT.append(['l1', *sh(24.6, 0, 3.0), ['stone', 2]])
-WORDS.append(dict(zip('xyz', sh(16, 0, -20)), yaw=0, n='키잡이의 글', t='고삐는 오래전에 끊어졌다. 우리가 이끄는 줄 알았으나, 짐승은 제 심장이 뛰는 쪽으로 걸었다.'))
+WORDS.append(dict(zip('xyz', sh(16, 0, -20)), yaw=0, n='키잡이의 글', t='고삐는 오래전에 닳아 버렸다. 남은 사슬로 몇 걸음 기울일 뿐, 짐승은 제 심장이 뛰는 쪽으로 걸었다.'))
 # the way out: the wall opens on the gallery
 O[:] = [o for o in O if not (o[0] == 'helm' and 'ChapelWall_01' in o[1] and abs(o[2][0] - 3200) < 20 and abs(o[2][1] + 2100) < 20 and o[3][1] == 90)]
 i = next(k for k, h in enumerate(H) if h[6] and abs((h[0] + h[1]) / 2 - 32.2) < .2 and h[3] > 14); H.pop(i) # the east wall's solid, laid again with its hole
