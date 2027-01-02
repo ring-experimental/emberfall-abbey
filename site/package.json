@@ -1,0 +1,31 @@
+{
+  "name": "emberfall-abbey-official-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5199",
+    "build": "vite build",
+    "preview": "vite preview --port 4199",
+    "deploy:gh-pages": "node scripts/deploy-gh-pages.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/gowun-batang": "^5.3.1",
+    "@fontsource/noto-sans-kr": "^5.2.8",
+    "@fontsource/noto-serif-kr": "^5.3.2",
+    "@headlessui/react": "^2.2.10",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

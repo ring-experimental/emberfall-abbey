@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "assets": "node tools/assets.mjs",
-    "deploy": "node tools/deploy.mjs"
+    "deploy": "node tools/deploy.mjs",
+    "dev:site": "npm --prefix site run dev",
+    "deploy:site": "npm --prefix site run deploy:gh-pages"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
