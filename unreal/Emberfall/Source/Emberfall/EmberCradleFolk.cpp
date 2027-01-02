@@ -1,5 +1,6 @@
 // What hurts in the cradle besides the mountain's own breath, who hides where and how he is found out, those who burst, those who throw fire, and Hakon.
 #include "EmberCradle.h"
+#include "EmberMelt.h"
 #include "EmberDrake.h"
 #include "EmberFolk.h"
 #include "EmberFx.h"
@@ -90,7 +91,7 @@ void AEmCradle::Traps(float Dt)
 int32 AEmCradle::Need(const FEmArr& A) const { double Lv = 0; if (A.IsValidIndex(5) && A[5]->AsObject()->TryGetNumberField(TEXT("lv"), Lv)) return Lv; const double H = Num(A, 2); return H < 5 ? 3 : H < 12 ? 2 : H < 20 ? 1 : 0; }
 void AEmCradle::Spawn()
 {
-	By.Reset(); Kin.Reset(); Lane.Reset(); Burn.Reset(); for (auto& Q : Lobbed) { if (Q.M.IsValid()) Q.M->DestroyComponent(); if (Q.L.IsValid()) Q.L->DestroyComponent(); } Lobbed.Reset(); Tide = 0; TideY = -9; TideM->SetVisibility(false); WhiteT = 12; for (auto& Q : V) Q.On = 0; if (Shade.IsValid()) Shade->Destroy(); Shade = nullptr; if (Quiet.IsValid()) Quiet->Destroy(); Quiet = nullptr; for (auto& Q : Pl) if (Q.bFire && Q.bBusy) { Q.bBusy = false; Q.Ax = FVector::ZeroVector; if (Q.C.IsValid()) Q.C->SetVisibility(false); }
+	By.Reset(); Kin.Reset(); Lane.Reset(); Burn.Reset(); for (auto& Q : Lobbed) { if (Q.M.IsValid()) Q.M->DestroyComponent(); if (Q.L.IsValid()) Q.L->DestroyComponent(); } Lobbed.Reset(); Tide = 0; TideY = -9; TideM->SetVisibility(false); if (Flood.IsValid()) Flood->Destroy(); Flood = nullptr; if (FloodT >= 0 || EbbT >= 0) Set("Lv", EmLV[K]); if (HotEbb > 0) Hot = .001f; FloodT = EbbT = -1; WhiteT = 12; for (auto& Q : V) Q.On = 0; if (Shade.IsValid()) Shade->Destroy(); Shade = nullptr; if (Quiet.IsValid()) Quiet->Destroy(); Quiet = nullptr; for (auto& Q : Pl) if (Q.bFire && Q.bBusy) { Q.bBusy = false; Q.Ax = FVector::ZeroVector; if (Q.C.IsValid()) Q.C->SetVisibility(false); }
 	for (auto& Q : Glass) { Q.bWhole = true; Q.Back = 0; Q.M->SetVisibility(true); On(Q.B.Get(), true); } bEgg = true; EggT = 0; Eggs[0]->SetVisibility(true); for (auto& Q : Teeth) { Q.S = 0; Q.M->SetVisibility(true); Q.M->SetWorldLocation(At(Q.P.X, Q.Top + .1, Q.P.Z)); } RockS = 0; Rock->SetVisibility(true); { const auto F = Nums(J->GetObjectField(TEXT("BOULDER")), TEXT("from")); Rock->SetWorldLocationAndRotation(At(F[0], F[1], F[2]), FQuat::Identity); } Recall();
 	const int32 N = Sunk(); for (auto& V_ : List(TEXT("FOES"))) if (Need(Arr(V_)) <= N) One(Arr(V_)); auto* Gm = G(); if (N >= 2 && !Gm->Beaten.Contains(TEXT("hakon"))) Boss("hakon"); if (N >= 3) { if (Gm->Beaten.Contains(TEXT("askara"))) Bed(Has(TEXT("ember"))); else Boss("askara"); } Breaks();
 }
@@ -180,9 +181,26 @@ void AEmCradle::Dip(AEmFoe* E, FEmKin& Q, float Dt)
 	auto* Gm = G(); FVector A, B; E->Tip(A, B); if (Q.Dip >= 0) { if (E->State != EEm::Attack) { Q.Dip = -1; if (E->Alive()) { Gm->Toast(TEXT("담금질을 막았다")); Q.Again = 14; if (E->State != EEm::Stun) E->Stun(); } } else { Q.Dip += Dt; if (FMath::FRand() < Dt * 60) Gm->Sparks(B, FVector::UpVector, 2); Gm->Embers(B, 1, .2f, 2); if (Q.Dip > 1.7f) { Q.Dip = -1; Q.bHot = true; Boom(B, 1.1f); PlaySnd(TEXT("fireball_hit"), B, 1.1f, .7f); } } }
 	if (E->Alive() && Q.bHot) { E->Glow(FLinearColor(1, .36f, .08f), FMath::Max(E->GlowK, .5f)); if (FMath::FRand() < Dt * 30) Gm->Embers(B, 2, .15f, 1.2f); } if (Q.Again > 0 && E->Alive() && (Q.Again -= Dt) <= 0) { if (E->State == EEm::Chase || E->State == EEm::Circle) E->Rage(); else Q.Again = .3f; }
 }
+// the ground of the hall is measured once, while she rises: nothing stops when the lava comes
+void AEmCradle::Brim()
+{
+	if (Flood.IsValid() || K != 3 || !AEmMelt::Can(G()->Opt.Grp[4])) return; TArray<FVector2f> Wells; for (auto& Q : V) if (Q.Kind == EVent::Arena) Wells.Add(FVector2f(Q.X, Q.Z)); auto* M = GetWorld()->SpawnActor<AEmMelt>(); M->BeginTide(this, EmLV[3], TIDE, FL, Wells, 16); Flood = M;
+}
+// what is seen of it, where it is a liquid
+void AEmCradle::Flows(float Dt)
+{
+	auto* Gm = G(); if (Gm->Boss && Gm->bBossOn && Gm->Boss->D.bDrake) Brim(); auto* M = Flood.Get(); if (!M) return; const bool bFlow = Tide > 1 && Tide < 8.2f;
+	if (bFlow) { if (FloodT < 0) { FloodT = 0; PlaySnd(TEXT("whoosh_heavy"), At(0, FL, 0), 1.2f, .35f, 16); PlaySnd(TEXT("splash"), At(0, FL, 0), 1.1f, .3f, 16); } FloodT += Dt; EbbT = -1; }
+	else if (FloodT >= 0) { FloodT = -1; EbbT = 0; PlaySnd(TEXT("whoosh_heavy"), At(0, FL, 0), .8f, .28f, 16); if (Hot < .05f || HotEbb > 0) { HotEbb = 1; Hot = .8f; Set("Was", TIDE + .25); Set("Hot", Hot); } } // the stone it has touched glows on for a while
+	if (EbbT >= 0) EbbT += Dt; if (!bFlow && !M->Wet()) return; const FVector L = Here(P()->Feet());
+	if (AEmFoe* E = Gm->Boss; E && bFlow && E->Alive()) { const FVector F = Here(E->Feet()); if (F.Y > FL + 1.5 && F.Y < FL + 12) M->Push(F.X, F.Z, 6.5f, 5 * Dt * (.5f + .5f * FMath::Sin(T * 5))); else if (E->Vel.Size2D() > 40) M->Push(F.X, F.Z, 2.6f, 4 * Dt); }
+	M->Swell(Dt, bFlow ? FloodT : FMath::Max(0.f, EbbT), bFlow); Set("Lv", bFlow ? FMath::Lerp(EmLV[3], TIDE, double(Cl((FloodT - .4f) / 1.8f))) : FMath::Lerp(TIDE, EmLV[3], double(Cl(EbbT / .9f))));
+	if (bFlow && FMath::FRand() < Dt * 5) for (int32 I = 0; I < 5; I++) { const double A = L.X + Rr(-9, 9), B = L.Z + Rr(-9, 9); if (M->Deep(A, B) < .25f) continue; const FVector W = At(A, M->Top(A, B), B); Spatter(W, Rr(.7f, 1.5f)); M->Push(A, B, 1.1f, 1.6f); if (FMath::FRand() < .4f) PlaySnd(TEXT("splash"), W, .22f, Rr(.35f, .5f)); break; }
+}
 void AEmCradle::Tides(float Dt)
 {
-	auto Mesh = [&] { TideM->SetVisibility(TideY > FL - .25); TideM->SetWorldLocation(At(0, TideY, 0)); }; if (Tide <= 0) { if (TideY > -9) { TideY -= Dt * .9; if (TideY < FL - .3) TideY = -9; Mesh(); } return; } const float U = (Tide += Dt); auto* Gm = G(); if (U < 2.4f) { P()->ShakeCam(.16f); if (FMath::FRand() < Dt * 60) { const float A = Rr(0, 6.28f), R = Rr(16 - 4 * U / 2.4f, 16); Gm->Embers(At(FMath::Cos(A) * R, FL + .05, FMath::Sin(A) * R), 3, .3f, 2); } }
+	Flows(Dt);
+	auto Mesh = [&] { TideM->SetVisibility(TideY > FL - .25 && !Flood.IsValid()); TideM->SetWorldLocation(At(0, TideY, 0)); }; if (Tide <= 0) { if (TideY > -9) { TideY -= Dt * .9; if (TideY < FL - .3) TideY = -9; Mesh(); } return; } const float U = (Tide += Dt); auto* Gm = G(); if (U < 2.4f) { P()->ShakeCam(.16f); if (FMath::FRand() < Dt * 60) { const float A = Rr(0, 6.28f), R = Rr(16 - 4 * U / 2.4f, 16); Gm->Embers(At(FMath::Cos(A) * R, FL + .05, FMath::Sin(A) * R), 3, .3f, 2); } }
 	TideY = U < 1.6f ? -9 : U < 3.2f ? FL - .25 + (TIDE - FL + .25) * Cl((U - 1.6f) / 1.6f) : TIDE; if (U > 1.6f && U - Dt <= 1.6f) for (auto& Q : V) if (Q.Kind == EVent::Arena) Q.On = FMath::Max(Q.On, 7.4f); if (U > 8.2f) Tide = 0; Mesh();
 }
 bool AEmCradle::Refuge(FVector& W) const
