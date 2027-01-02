@@ -6,9 +6,10 @@
 
 struct FEmLayer { TObjectPtr<UAnimSequence> Seq = nullptr; FName Clip; float T = 0, Spd = 1, W = 1, Fade = .15f, To = 1, Dur = 1; bool bLoop = false; };
 
-// a dragon has five clips only; neck, jaw, tail, paws and body are led on top of them (EmberDrake.cpp fills this, the proxy turns the bones)
-enum EEmTrack { TNy, TNp, TNc, TJaw, TTy, TTp, TBy, TBx, TZ, TY, TAL, TAR, TRz, TNu, TTu, THs, TNum };
-struct FEmDrakePose { bool bOn = false, bLie = true; float V[TNum] = {}, Hy = 0, Hp = 0, El = 0, Reach = 0, K = 1, Lag[17] = {}; FVector Of = FVector::ZeroVector; FName Neck[5], Jaw, Tail[17], AL, AR, Wing; };
+// A dragon plays the clips of his kind; on top of them the body leans, feet keep their ground, neck and jaw go for what he means, fire swells the throat, tail and wing tips swing after (EmberDrake.cpp fills this, the proxy turns the bones)
+enum EEmTrack { TNy, TNp, TNc, TJaw, TTy, TTp, TBy, TBx, TZ, TY, TRz, TNu, TTu, THs, TFr, TNum };
+struct FEmDrakePose { bool bOn = false, bReach = false, bStill = false; float V[TNum] = {}, Hy = 0, Hp = 0, FlY = 0, FlP = 0, Reach = 0, K = 1, Heat = 0, Way = 0, Stiff = 1, Droop = 0, Lag[14] = {}, Gnd[4] = {}; double Floor = 0; FVector Aim = FVector::ZeroVector, Lips = FVector::ZeroVector; FName Sp[3], Neck[7], Jaw, Tail[14], Limb[4][4], Wing, Tip[6][4]; };
+struct FEmChain { TArray<FVector, TInlineAllocator<14>> X, V; }; // points that follow their bones on springs
 
 USTRUCT()
 struct FEmAnimProxy : public FAnimInstanceProxy
@@ -18,8 +19,8 @@ struct FEmAnimProxy : public FAnimInstanceProxy
 	FEmAnimProxy(UAnimInstance* I) : FAnimInstanceProxy(I) {}
 	virtual void PreUpdate(UAnimInstance* I, float Dt) override;
 	virtual bool Evaluate(FPoseContext& Out) override;
-	struct FL { UAnimSequence* Seq; float T, W; bool bLoop; }; TArray<FL> Base, Up; FName UpperRoot; float LeanPitch = 0, Sink = 0;
-	float StoopW = 0, StoopR = 300, Unit = 1; FVector TipA, TipB; FName Hand; FEmDrakePose Dr; void Drake(FCompactPose& P) const; void Stoop(FCompactPose& P) const; // a tall body bends into its low cuts
+	struct FL { UAnimSequence* Seq; float T, W; bool bLoop, bPin = false; }; TArray<FL> Base, Up; FName UpperRoot; float LeanPitch = 0, Sink = 0;
+	float StoopW = 0, StoopR = 300, Unit = 1; FVector TipA, TipB; FName Hand; FEmDrakePose Dr; FTransform Cw; float Step = 0; FEmChain Tl, Tp[6]; void Drake(FCompactPose& P); void Swing(FCompactPose& P, const FName* N, int32 Num, FEmChain& S, float W0, float W1, float Z, float R0, float R1); void Stoop(FCompactPose& P) const; // a tall body bends into its low cuts
 };
 
 UCLASS(Transient)

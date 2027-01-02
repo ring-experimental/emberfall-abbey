@@ -45,6 +45,13 @@ CC-BY 저작물은 크기·재질·폴리곤 수·뼈대·길이·음량을 조�
 | Steampunk Robot (언리얼 판) | benedict416 | CC-BY 4.0 | https://sketchfab.com/3d-models/dd1da8b32b0b43ad8c4060c86dc8d93c |
 | Victorian Vampire (언리얼 판) | QueenRose | CC-BY 4.0 | https://sketchfab.com/3d-models/668e21f076f047f7a1f21b18691f16ba |
 
+## Fab (언리얼 판, Fab Standard License: 게임에 담을 수는 있어도 원본은 저장소에 두지 않는다)
+
+| 이름 | 만든 이 | 쓰인 곳 |
+|---|---|---|
+| Quadruped Fantasy Creatures (Mountain Dragon) | PROTOFACTOR | 아스카라와 어린 용, 하늘을 도는 용. 생성형 AI의 입력으로 쓰는 것은 금지되어 있다 |
+| RPG - Cinematic Flame Attack VFX | VRhinoFX | 용의 불숨과 그을음 |
+
 ## Poly Haven (CC0)
 
 - https://polyhaven.com/a/antique_estoc

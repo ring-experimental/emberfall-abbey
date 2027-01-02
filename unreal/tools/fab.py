@@ -22,6 +22,11 @@ def tick(dt):
             if k == 'schema': out.append([k, names(), [x for x in dir(unreal.AsyncFunctionResultString) if not x.startswith('_')]]); save()
             else: st['now'] = (unreal.ToolsetRegistry.execute_tool(J['toolset'], k, json.dumps(a)), k, n)
         elif not st['end']: st['end'] = n + J.get('stay', 1)
+        elif J.get('packs') and n < st['end']: # asset packs make folders of their own: wait for so many new ones, until nothing has grown for 25 s
+            if n > st.get('look', 0):
+                st['look'] = n + 5; C = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()); new = [d for d in os.listdir(C) if d not in J['before']]; z = sum(os.path.getsize(os.path.join(r, f)) for d in new for r, _, F in os.walk(C + d) for f in F)
+                if len(new) < J['packs'] or z != st.get('z'): st['z'] = z; st['still'] = n
+                elif n - st['still'] > 25: out.append(['new', new, str(z)]); save(); st['end'] = n
         elif J.get('expect') and n < st['end'] and n > max(st.get('look', 0), T0 + J.get('least', 0)): # until everything has been imported
             st['look'] = n + 5; A = unreal.EditorAssetLibrary.list_assets('/Game/Fab') if unreal.EditorAssetLibrary.does_directory_exist('/Game/Fab') else []
             if all(any(w in a.lower() for a in A) for w in J['expect']):
