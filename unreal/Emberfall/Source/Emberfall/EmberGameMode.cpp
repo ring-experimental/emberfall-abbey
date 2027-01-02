@@ -10,6 +10,7 @@
 #include "EmberCradle.h"
 #include "EmberCruise.h"
 #include "EmberDrake.h"
+#include "EmberHaro.h"
 #include "EmberMoth.h"
 #include "EmberWalk.h"
 #include "EmberHud.h"
@@ -88,7 +89,7 @@ void AEmGameMode::GoTo(FName Id)
 }
 bool AEmGameMode::CanLeap() const { return Deep && Deep->CanLeap(); }
 bool AEmGameMode::SameFloor(const AActor* A, const AActor* B, float M) const { return !Deep || FMath::Abs(A->GetActorLocation().Z - B->GetActorLocation().Z) < M; }
-AEmFoe* AEmGameMode::SpawnFoe(const FEmSpawn& P, const FVector& A) { FActorSpawnParameters S; S.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn; const bool bDr = FEmData::Get().Defs[P.Type].bDrake; auto* E = Cast<AEmFoe>(GetWorld()->SpawnActor<AEmFoe>(P.Type == TEXT("moth") ? AEmMoth::StaticClass() : P.Type == TEXT("snuffed") || P.Type == TEXT("keeper") || P.Type == TEXT("chandler") ? AEmWaxen::StaticClass() : bDr ? AEmDrake::StaticClass() : AEmFoe::StaticClass(), A + FVector(0, 0, 100), FRotator::ZeroRotator, S)); E->Begin(P, A); Foes.Add(E); FoesHeld.Add(E); return E; }
+AEmFoe* AEmGameMode::SpawnFoe(const FEmSpawn& P, const FVector& A) { FActorSpawnParameters S; S.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn; const bool bDr = FEmData::Get().Defs[P.Type].bDrake; auto* E = Cast<AEmFoe>(GetWorld()->SpawnActor<AEmFoe>(P.Type == TEXT("moth") ? AEmMoth::StaticClass() : P.Type == TEXT("captain") ? AEmHaro::StaticClass() : P.Type == TEXT("snuffed") || P.Type == TEXT("keeper") || P.Type == TEXT("chandler") ? AEmWaxen::StaticClass() : bDr ? AEmDrake::StaticClass() : AEmFoe::StaticClass(), A + FVector(0, 0, 100), FRotator::ZeroRotator, S)); E->Begin(P, A); Foes.Add(E); FoesHeld.Add(E); return E; }
 void AEmGameMode::EndPlay(const EEndPlayReason::Type R) { Store(); IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(PadH); FCoreDelegates::ApplicationWillEnterBackgroundDelegate.RemoveAll(this); Super::EndPlay(R); }
 // the way to another place takes seconds, and the first of them stand still: the picture has to be on the screen before. True as long as it is not
 bool AEmGameMode::Hold(FName Id)
@@ -145,7 +146,7 @@ void AEmGameMode::SlashFx(AEmFighter* F, bool bFire)
 {
 	F->Trail(false); auto* N = bFire ? SlashFireNs.Get() : SlashNs.Get(); if (!N) return; FVector A, B; F->Tip(A, B); const float L = FVector::Dist(A, B); auto* C = UNiagaraFunctionLibrary::SpawnSystemAttached(N, F->GetMesh(), F->SockR, (A + B) / 2, F->Hand(true).Rotator(), EAttachLocation::KeepWorldPosition, false); if (!C) return; F->TrailFx = C;
 	C->SetVariableFloat(TEXT("Trail Width"), L); C->SetVariableFloat(TEXT("SwordLength"), L); C->SetVariableFloat(TEXT("Lifetime_SlashTrail"), .16f); static FVector Own(.55, .47, .38); static bool bOwn = false; if (!bOwn) { bOwn = true; FString Q; if (FParse::Value(FCommandLine::Get(), TEXT("EmTrail="), Q)) { TArray<FString> V; Q.ParseIntoArray(V, TEXT("_")); if (V.Num() == 3) Own = FVector(FCString::Atof(*V[0]), FCString::Atof(*V[1]), FCString::Atof(*V[2])); } }
-	if (!bFire) C->SetVariableVec3(TEXT("Color_"), F == Player ? Own : FVector(.75f, .3f, .16f));
+	if (!bFire) C->SetVariableVec3(TEXT("Color_"), F == Player ? Own : F->bOwnSkin ? FVector(.22f, .42f, .8f) : FVector(.75f, .3f, .16f));
 }
 void AEmGameMode::Sound(const FString& N, AActor* At, float Vol, float Pitch)
 {

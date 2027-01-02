@@ -9,7 +9,7 @@ void FEmAnimProxy::PreUpdate(UAnimInstance* I, float Dt)
 	const AEmFighter* F = Cast<AEmFighter>(I->GetOwningActor()); if (!F) return;
 	for (auto& L : F->Base) if (L.Seq) Base.Add({ L.Seq, L.T, L.W, L.bLoop });
 	for (auto& L : F->Upper) if (L.Seq && L.W > .001f) Up.Add({ L.Seq, L.T, L.W, L.bLoop });
-	Dr = F->Dr; if (Dr.Limp <= 0) Fa.X.Reset(); Wd = F->GetWorld(); Cw = F->GetMesh()->GetComponentTransform(); Step = Dt; Sink = F->Sink; UpperRoot = F->UpperRoot; StoopW = F->StoopW * F->StoopW * (3 - 2 * F->StoopW); if (StoopW > .002f) { StoopR = F->StoopR; Hand = F->GetMesh()->GetSocketBoneName(F->SockR); Unit = F->GetMesh()->GetComponentScale().X; FVector A, B; F->Tip(A, B); const FTransform H = F->GetMesh()->GetBoneTransform(Hand); TipA = H.InverseTransformPosition(A); TipB = H.InverseTransformPosition(B); }
+	Dr = F->Dr; if (Dr.Limp <= 0) Fa.X.Reset(); Coat = F->Coat; Wd = F->GetWorld(); Cw = F->GetMesh()->GetComponentTransform(); Step = Dt; Sink = F->Sink; UpperRoot = F->UpperRoot; StoopW = F->StoopW * F->StoopW * (3 - 2 * F->StoopW); if (StoopW > .002f) { StoopR = F->StoopR; Hand = F->GetMesh()->GetSocketBoneName(F->SockR); Unit = F->GetMesh()->GetComponentScale().X; FVector A, B; F->Tip(A, B); const FTransform H = F->GetMesh()->GetBoneTransform(Hand); TipA = H.InverseTransformPosition(A); TipB = H.InverseTransformPosition(B); }
 }
 bool FEmAnimProxy::Evaluate(FPoseContext& Out)
 {
@@ -26,7 +26,7 @@ bool FEmAnimProxy::Evaluate(FPoseContext& Out)
 	}
 	// the way is walked by code (chars.json), never by the root bone
 	if (Dr.bOn) Drake(Out.Pose); else if (Out.Pose.GetNumBones()) { FTransform& R = Out.Pose[FCompactPoseBoneIndex(0)]; R.SetTranslation(FVector(0, 0, R.GetTranslation().Z - Sink)); }
-	if (StoopW > .002f) Stoop(Out.Pose); Out.Pose.NormalizeRotations(); return true;
+	if (StoopW > .002f) Stoop(Out.Pose); if (Coat.bOn) Skirts(Out.Pose); Out.Pose.NormalizeRotations(); return true;
 }
 // A body of 4.6 m moving with clips made for a man: his level cuts would pass a metre above the pilgrim's head. Knees and spine bend, the eyes stay on the foe, until the blade itself crosses at chest height. Component space: the face looks along +Y, the floor is z = 0.
 void FEmAnimProxy::Stoop(FCompactPose& P) const

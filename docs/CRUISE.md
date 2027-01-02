@@ -49,3 +49,17 @@
 
 ## 사람이 확인하지 않은 것
 처음부터 끝까지 손으로 하는 플레이, 난이도와 보상의 균형, 소리, 실제 게임패드.
+
+## 언리얼판의 선장 (2027-01-02)
+
+언리얼판의 이안 해로는 익사한 늙은 선장이다. 흰 제모, 긴 프록코트, 사관용 예도. 코드는 `EmberHaro.cpp`(기술, 등장, 죽음)와 `EmberCoat.cpp`(외투 자락), 수치는 `unreal/tools/haro_data.py`.
+
+| 단계 | 더해지는 것 |
+|---|---|
+| 1 | 세 번 베기, 긴 찌르기, 내려치며 바닥으로 흐르는 전류, 물러났다 되찌르기, 멀어지면 벼락 세 번 |
+| 2 (66 %) | 멈춘 베기(벤 자리가 공중에 남았다가 1초 뒤 날아온다), 벼락을 타고 순간이동(돌아올 자리에 고리), 낙뢰, 방전 |
+| 3 (33 %) | 멈춘 벼락(기둥으로 서 있다가 차례로 터진다), 회전 전류. 하늘에 새벽빛이 비친다 |
+
+- 다시 만들기: `haro_sabre.py`, `haro.py`(Blender) → `tools/build-chars.mjs haro` → `export.mjs chars` → `chars.py haro` → `ue.sh haro_ue.py mesh mat` → `data.py`. 소리는 `haro_snd.py` 뒤에 `import_assets.py audio:thunder audio:shiphorn`.
+- 시험 스크립트에서 `foe <이름>`으로 기술을 부른다: `l1 dash arc swing dback bolt hang blink storm surge wheel halt`.
+- GPU(1280x720, 다른 작업이 함께 도는 상태, 각 2회 가운데 기록된 값): 옛 선장 5.7~7.3 ms, 새 선장 7.4~8.3 ms.

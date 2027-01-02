@@ -12,6 +12,9 @@ struct FEmDrakePose { bool bOn = false, bReach = false, bStill = false; float V[
 struct FEmLimp { TArray<FVector> X, O; TArray<double> Gz; TArray<FVector4> Wall; float Calm = 0, Old = 0; }; // points that only fall, where they were, the ground below each and the pillar beside it
 struct FEmChain { TArray<FVector, TInlineAllocator<14>> X, V; }; // points that follow their bones on springs
 
+struct FEmCoatPose { bool bOn = false; double Floor = 0; FVector Wind = FVector::ZeroVector, Aim = FVector::ZeroVector; float AimW = 0; }; // a long coat that hangs by itself (EmberCoat.cpp), and where its wearer looks
+struct FEmCloth { TArray<FVector> X, V; float Calm = 0; };
+
 USTRUCT()
 struct FEmAnimProxy : public FAnimInstanceProxy
 {
@@ -21,7 +24,7 @@ struct FEmAnimProxy : public FAnimInstanceProxy
 	virtual void PreUpdate(UAnimInstance* I, float Dt) override;
 	virtual bool Evaluate(FPoseContext& Out) override;
 	struct FL { UAnimSequence* Seq; float T, W; bool bLoop, bPin = false; }; TArray<FL> Base, Up; FName UpperRoot; float LeanPitch = 0, Sink = 0;
-	float StoopW = 0, StoopR = 300, Unit = 1; FVector TipA, TipB; FName Hand; FEmDrakePose Dr; FTransform Cw; float Step = 0; FEmChain Tl, Tp[6]; FEmLimp Fa; const UWorld* Wd = nullptr; void Drake(FCompactPose& P); void Fall(FCompactPose& P); void Swing(FCompactPose& P, const FName* N, int32 Num, FEmChain& S, float W0, float W1, float Z, float R0, float R1); void Stoop(FCompactPose& P) const; // a tall body bends into its low cuts
+	float StoopW = 0, StoopR = 300, Unit = 1; FVector TipA, TipB; FName Hand; FEmDrakePose Dr; FTransform Cw; float Step = 0; FEmChain Tl, Tp[6]; FEmLimp Fa; FEmCoatPose Coat; FEmCloth Cl; const UWorld* Wd = nullptr; void Skirts(FCompactPose& P); void Drake(FCompactPose& P); void Fall(FCompactPose& P); void Swing(FCompactPose& P, const FName* N, int32 Num, FEmChain& S, float W0, float W1, float Z, float R0, float R1); void Stoop(FCompactPose& P) const; // a tall body bends into its low cuts
 };
 
 UCLASS(Transient)

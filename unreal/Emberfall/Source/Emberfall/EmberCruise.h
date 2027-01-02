@@ -16,6 +16,7 @@ UCLASS()
 class EMBERFALL_API AEmCruise : public AEmDeep
 {
 	GENERATED_BODY()
+	friend class AEmHaro; // the captain calls on her lightning and her sky
 public:
 	AEmCruise(); virtual bool CanLeap() const override { return true; } virtual void Dress() override; virtual void Spawn() override; virtual void Offer(FEmOffer Try) override; virtual void Frame(float Dt) override; virtual void Above(float Dt) override; virtual void Do(FName What) override; virtual bool Act(FName What, AEmFoe* E, const FVector& At, float R) override; virtual void Won(FName Who) override; virtual void OnRouse(AEmFoe* E) override; virtual FName AreaId(const FVector& W) const override; virtual FVector Safe(const FVector& W) const override; virtual bool Bad(const FVector& W) const override; virtual bool Refuge(FVector& W) const override; virtual void Shown(bool b) override; virtual void MoveGate(FEmGate& Q) override;
 private:
