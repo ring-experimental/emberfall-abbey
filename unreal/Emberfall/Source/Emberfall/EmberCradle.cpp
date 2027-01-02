@@ -1,4 +1,5 @@
 #include "EmberCradle.h"
+#include "EmberTouch.h"
 #include "EmberDrake.h"
 #include "EmberGameMode.h"
 #include "EmberFx.h"
@@ -54,7 +55,7 @@ void AEmCradle::Ways() { for (auto& O : Off) if (O.Value.IsValid()) O.Value->Set
 // ---- the fine lava, where the graphics card has time for it: its own materials, drops that burst out of it, sparks at the foot of its falls
 void AEmCradle::Quality(int32 N)
 {
-	bFine = N > 0; TArray<UStaticMeshComponent*> L; GetComponents(L); int32 Got = 0; for (auto* C : L) for (int32 I = 0; I < C->GetNumMaterials(); I++) if (auto* M = C->GetMaterial(I)) for (const TCHAR* S : { TEXT("M_lava"), TEXT("M_lavafall") }) { const FString A = S, B = A + TEXT("_hi"); if (M->GetName() != (bFine ? A : B)) continue; const FString To = bFine ? B : A; if (auto* Q = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Emberfall/Mat/%s.%s"), *To, *To))) { C->SetMaterial(I, Q); Got++; } }
+	bFine = N > 0; TArray<UStaticMeshComponent*> L; GetComponents(L); int32 Got = 0; for (auto* C : L) for (int32 I = 0; I < C->GetNumMaterials(); I++) if (auto* M = C->GetMaterial(I)) for (const TCHAR* S : { TEXT("M_lava"), TEXT("M_lavafall") }) { const FString A = S, B = A + TEXT("_hi"); const bool bHi = bFine || (EmSmall() && A == TEXT("M_lavafall")); /* a fall is narrow: even a telephone has time for it, and the plain one is a yellow band there */ if (M->GetName() != (bHi ? A : B)) continue; const FString To = bHi ? B : A; if (auto* Q = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Emberfall/Mat/%s.%s"), *To, *To))) { C->SetMaterial(I, Q); Got++; } }
 	UE_LOG(LogTemp, Display, TEXT("EMBER lava %s, %d sheets"), bFine ? TEXT("fine") : TEXT("plain"), Got);
 }
 void AEmCradle::Spatter(const FVector& W, float S)
