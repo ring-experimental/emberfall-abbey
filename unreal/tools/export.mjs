@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, 
 import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, prune } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer'; import sharp from 'sharp';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), IN = path.join(ROOT, 'public/assets'), OUT = path.join(ROOT, 'unreal/Export');
-const part = process.argv[2], mk = (d) => (fs.mkdirSync(path.join(OUT, d), { recursive: true }), path.join(OUT, d)), rd = (f) => fs.readFileSync(path.join(IN, f)), js = (f) => JSON.parse(rd(f));
+const part = process.argv[2], mk = (d) => (fs.mkdirSync(path.join(OUT, d), { recursive: true }), path.join(OUT, d)), rd = (f) => { const k = path.join(OUT, 'furnish/skin', f.slice(7)); return fs.readFileSync(f.startsWith('cruise/stone.') && fs.existsSync(k) ? k : path.join(IN, f)); } /* the liner without its old furniture: see tools/cruise/build.mjs, SKIN */, js = (f) => JSON.parse(rd(f));
 await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const LOD = /\.?L[1-9]$/; // simplified copies: Nanite makes its own
 

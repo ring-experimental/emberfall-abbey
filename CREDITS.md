@@ -44,6 +44,15 @@ CC-BY 저작물은 크기·재질·폴리곤 수·뼈대·길이·음량을 조�
 | Day 196: Early diving suit (1878) - 1scanaday (언리얼 판) | edemaistre | CC-BY 4.0 | https://sketchfab.com/3d-models/f3e8c4153ef64788a5f13174495e0ac4 |
 | Steampunk Robot (언리얼 판) | benedict416 | CC-BY 4.0 | https://sketchfab.com/3d-models/dd1da8b32b0b43ad8c4060c86dc8d93c |
 | Victorian Vampire (언리얼 판) | QueenRose | CC-BY 4.0 | https://sketchfab.com/3d-models/668e21f076f047f7a1f21b18691f16ba |
+| Victorian Chairs (언리얼 판) | mtcollings | CC-BY 4.0 | https://www.fab.com/listings/c3f3ad8e-2290-43f5-9785-a85d50ae9bbd |
+| Antique Desk (언리얼 판) | mtcollings | CC-BY 4.0 | https://www.fab.com/listings/3ef3b16a-bec9-4c79-bd62-7b6eadd70400 |
+| Bistrot table and chair (언리얼 판) | Romain Ferre | CC-BY 4.0 | https://www.fab.com/listings/fe503f13-c35e-42c8-ab14-ce60fbee7233 |
+| Livistona Chinensis - Fan Palm (언리얼 판) | AllQuad | CC-BY 4.0 | https://www.fab.com/listings/478c95c6-c8e4-4d44-9853-c4481d211d8a |
+| Pothos Potted Plant - Money Plant (언리얼 판) | AllQuad | CC-BY 4.0 | https://www.fab.com/listings/e4628735-9b65-48de-8fec-751e2257aa69 |
+| Potted Tree (언리얼 판) | DylanHayes | CC-BY 4.0 | https://www.fab.com/listings/edf89bfc-6af9-4fc5-8882-eef6c03636a6 |
+| Bar Table (언리얼 판) | commonspence | CC-BY 4.0 | https://www.fab.com/listings/71a75bc8-6b2f-428c-999d-84ad9f5f405e |
+| Old Beach props (언리얼 판) | ThunderPWN | CC-BY 4.0 | https://www.fab.com/listings/6c84f0c1-3612-4581-94cf-55e76fe1c434 |
+| SimReady 모델 모음: 엔진, 압축기, 드럼통, 카트, 선반, 사물함, 소화기, 카운터, 촛대 등 (언리얼 판) | NVIDIA SimReady | CC-BY 4.0 | https://huggingface.co/datasets/codepawl/simready-glb |
 
 ## Fab (언리얼 판, Fab Standard License: 게임에 담을 수는 있어도 원본은 저장소에 두지 않는다)
 
@@ -51,6 +60,19 @@ CC-BY 저작물은 크기·재질·폴리곤 수·뼈대·길이·음량을 조�
 |---|---|---|
 | Quadruped Fantasy Creatures (Mountain Dragon) | PROTOFACTOR | 아스카라와 어린 용, 하늘을 도는 용. 생성형 AI의 입력으로 쓰는 것은 금지되어 있다 |
 | RPG - Cinematic Flame Attack VFX | VRhinoFX | 용의 불숨과 그을음 |
+| Old Living Room - Sofa Pack Vol.01, Props Pack Vol.02 | Lucapy studio | 여객선의 가구와 설비 |
+| Sofa | Abhinav Mukherjee | 여객선의 가구와 설비 |
+| Saloon Interior | Quixel Megascans | 여객선의 가구와 설비 |
+| Victorian Coffee Table – Ornate Mahogany & Glass | Edit Poly | 여객선의 가구와 설비 |
+| Misc Props - UB Free Pack | UB | 여객선의 가구와 설비 |
+| Rudder Angle Indicator Instruments | andi475 | 여객선의 가구와 설비 |
+| Vintage Serving Table | Nichgon | 여객선의 가구와 설비 |
+| Deck Chair | dotkext | 여객선의 가구와 설비 |
+| Vintage street lamp | AJ STUDIO | 여객선의 가구와 설비 |
+| Harbor Props Pack vol.1 | heavycross | 여객선의 가구와 설비 |
+| Tee Mooring Bollard 30t | Model Studio | 여객선의 가구와 설비 |
+| Diesel Compressor IRMER+ELZE | Eleanie | 여객선의 가구와 설비 |
+| Industrial Purification Plant, Sawmill, Abandoned Factory, Abandoned Mill, Railway Station 낱개, Electrical Cabinet, Lifebuoy, Rope Coil, 여행 가방 셋, Park Bench, Lady Fern | Quixel Megascans | 여객선의 가구와 설비 |
 
 ## Poly Haven (CC0)
 
